@@ -89,6 +89,20 @@ class WorkflowTests(unittest.TestCase):
             self.env["run_jewelry_workflow"](self.payload)
         self.assertEqual(error.exception.status_code, 502)
 
+    def test_provider_stop_is_not_hidden_by_upc_fallback(self):
+        from service.upc_lookup import parse_record
+        self.payload.upc_code = "825429254069"
+        self.env["_check_upc"].return_value = parse_record({"items": [{
+            "upc": self.payload.upc_code, "brand": "John Hardy",
+            "title": "Icon Bracelet", "description": "Sterling silver"
+        }]}, self.payload.upc_code)
+        self.search.side_effect = HTTPException(status_code=503, detail="Quota stopped")
+        with self.assertRaises(HTTPException) as error:
+            self.env["run_jewelry_workflow"](self.payload, trace_id="test-trace")
+        self.assertEqual(error.exception.status_code, 503)
+        self.assertEqual(self.search.call_args.args[1]["trace_id"], "test-trace")
+
 if __name__ == "__main__":
     unittest.main()
+
 

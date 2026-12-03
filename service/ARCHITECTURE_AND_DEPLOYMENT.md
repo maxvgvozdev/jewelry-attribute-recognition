@@ -183,3 +183,12 @@ Check startup logs and perform both invoice parsing and item enrichment with kno
 Only after test validation, update the live checkout and run deploy.ps1 in a maintenance window. The folder called Production in this document is the current BC-connected instance on the existing server; it does not mean migration to the company server is complete.
 
 Rollback: stop the affected task, restore its exported XML using Register-ScheduledTask -Xml (Get-Content <backup.xml> -Raw) -TaskName <task-name> -Force, and restart it. Retain the original Machine environment value and Tailscale until validation is complete. Restoring the task does not restore code or changed Machine variables; restore those separately if required. Do not delete the legacy service during this transition.
+
+
+## Firecrawl billing benchmark
+
+See [FIRECRAWL_BENCHMARK.md](FIRECRAWL_BENCHMARK.md) for per-recognition credit journals,
+PDF protection, provider quota stops and the sequential first-five test runner.
+JSON exchange models with Business Central are unchanged. Recognition traces use
+an optional HTTP header. Test on port 8001; review quality and account usage before
+continuing the remaining reviewed inputs. Paid benchmark results are not yet available.

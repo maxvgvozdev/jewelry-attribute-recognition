@@ -19,7 +19,7 @@ from pathlib import Path
 from datetime import datetime
 from typing import Optional, List, Dict, Any, Union
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 import requests
@@ -217,9 +217,13 @@ def _run_firecrawl_search(query: str, context: Optional[Dict[str, Any]] = None) 
             timeout=450,
             check=False,
         )
+        if result.returncode == 3:
+            raise HTTPException(status_code=503, detail="Firecrawl quota, authentication or rate limit stopped discovery.")
         if result.returncode != 0:
             raise RuntimeError(f"Firecrawl search failed: {result.stderr}")
         return json.loads(result.stdout)
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception("Firecrawl search error")
         raise RuntimeError(f"Search failed: {exc}")
@@ -236,9 +240,13 @@ def _run_firecrawl_scrape(url: str, context: Optional[Dict[str, Any]] = None) ->
             timeout=450,
             check=False,
         )
+        if result.returncode == 3:
+            raise HTTPException(status_code=503, detail="Firecrawl quota, authentication or rate limit stopped discovery.")
         if result.returncode != 0:
             raise RuntimeError(f"Firecrawl scrape failed: {result.stderr}")
         return json.loads(result.stdout)
+    except HTTPException:
+        raise
     except Exception as exc:
         raise RuntimeError(f"Scrape failed: {exc}")
 
@@ -1170,7 +1178,7 @@ def _build_watch_attributes_from_text_and_vision(
 # ---------------------------------------------------------------------------
 # Workflow orchestration
 # ---------------------------------------------------------------------------
-def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dict[str, Any]] = None, trace_id: Optional[str] = None) -> Dict[str, Any]:
     category = payload.category.lower()
     brand = payload.brand.strip()
     vendor_item_number = payload.vendor_item_number.strip()
@@ -1200,6 +1208,7 @@ def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dic
         upc_code=upc_code, description="",
         category=category, attributes=search_attributes)
     from service.upc_lookup import candidate_from_record
+    context["trace_id"] = trace_id
     upc_candidate = candidate_from_record(upc_result, context)
     if upc_result.get("found") and not upc_candidate:
         confidence_notes.append("UPC record conflicts with BC/invoice context or lacks brand confirmation; ignored.")
@@ -1212,6 +1221,8 @@ def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dic
         else:
             discovery = _run_firecrawl_search(
                 f"{brand} {vendor_item_number or upc_code}", context)
+    except HTTPException:
+        raise
     except Exception:
         logger.exception("Product discovery failed")
         if not upc_candidate:
@@ -1316,14 +1327,20 @@ async def health():
     return {"status": "ok", "service": SERVICE_NAME}
 
 @app.post("/api/jewelry/recognize")
-def recognize(req: JewelryRequest):
+def recognize(req: JewelryRequest, request: Request):
+    from service.firecrawl_usage import Meter
+    meter = Meter(request.headers.get("X-Recognition-Trace"))
+    meter.event("recognition_start", brand=req.brand, vendor_item_number=req.vendor_item_number)
     logger.info("Received item request: category=%s, brand=%s, vendor=%s", req.category, req.brand, req.vendor_item_number)
     try:
-        result = run_jewelry_workflow(req, req.pre_filled_attributes)
-        return JSONResponse(content=result)
-    except HTTPException:
+        result = run_jewelry_workflow(req, req.pre_filled_attributes, trace_id=meter.trace)
+        meter.event("recognition_end", http_status=200)
+        return JSONResponse(content=result, headers={"X-Recognition-Trace": meter.trace})
+    except HTTPException as exc:
+        meter.event("recognition_end", http_status=exc.status_code)
         raise
     except Exception as exc:
+        meter.event("recognition_end", http_status=500)
         logger.exception("Workflow failed")
         raise HTTPException(status_code=500, detail=f"Internal error: {exc}")
 
@@ -1532,4 +1549,5 @@ if __name__ == "__main__":
         except Exception:
             import uvicorn
             uvicorn.run(app, host=API_HOST, port=API_PORT, log_level=LOG_LEVEL.lower())
+
 

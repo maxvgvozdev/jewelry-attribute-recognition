@@ -1,0 +1,91 @@
+# Firecrawl: measured cost per product
+
+The BC request and response JSON structures are unchanged. Recognition accepts an
+optional UUID `X-Recognition-Trace` header. The benchmark generates one per product.
+Every paid call is journaled under `service/logs/firecrawl_usage/<trace>.jsonl`.
+The journal stores search/scrape calls, elapsed time, provider HTTP status,
+reported credits and candidate acceptance. It does not store API keys or page bodies.
+Missing billing data is **unknown**, never zero. A request without a recorded response
+also has unknown cost (it may have been billed).
+
+Known PDF paths are rejected before scraping. All scrapes send `parsers: []`,
+preventing per-page PDF parsing after redirects. PDF responses are rejected.
+Provider 401/402/403/429 stops discovery immediately and produces HTTP 503;
+checked UPC data does not hide these errors. Other discovery failures retain the
+existing behavior. A paid scrape of a rejected/wrong page still counts as cost.
+
+## First run on the test Windows server
+
+Update from GitHub after merging this change, using elevated PowerShell:
+
+```powershell
+cd C:\Deploy\jewelry-attribute-recognition-test\service
+git status --short
+# If the ONLY tracked modification is this runtime cache:
+git restore -- __pycache__/vision_client.cpython-311.pyc
+.\deploy_test.ps1
+```
+
+Do not restore source changes or delete runtime artifacts. Production task/port 8000
+must remain untouched. Keep `FIRECRAWL_API_KEY` configured in the task's environment;
+never paste the key into commands shared in chat.
+
+Extract the downloaded reviewed sample archive to a local directory. Supply its
+actual path below. Run the benchmark ON the API server, with no other recognition
+requests during the run. Record the Firecrawl dashboard balance before and after
+and use the same API-key/endpoint filters for reconciliation.
+
+```powershell
+.\.venv\Scripts\python.exe ..\scripts\benchmark_recognition.py `
+  "C:\Temp\firecrawl_reviewed_sample\requests_reviewed_19.json" `
+  --limit 5 --credit-stop 100
+```
+
+`--credit-stop` stops **between products** after the recorded total reaches the
+threshold. It is not an account limit or a hard cap: the current product can exceed
+it. No billing estimate is substituted for missing provider data. The script stops
+before the next product on unknown billing, missing completion journal, transport
+error, or quota/auth/rate-limit error. It never automatically retries. If it times
+out, the server may still be processing: inspect API logs/task and account usage
+before starting anything else. A stopped batch is not safe to restart blindly.
+
+The terminal prints a ZIP path under `service/logs/benchmark_...zip` containing:
+
+- Original request JSON and complete response for each attempted product.
+- Per-call billing journals.
+- `summary.csv` and `summary.json`: trace, SKU, status, elapsed seconds,
+  known credits, unknown calls, and a pending manual quality verdict.
+
+An HTTP 200 needs manual review of the actual page, images and attributes. HTTP 404
+is a failed recognition, but its Firecrawl calls may still be charged. The reviewed
+sample is based on invoices, not an export of live BC item cards; it measures this
+sample's costs and cannot establish the average for all production items.
+
+After reviewing the first five and reconciling credits, continue separately with
+`--start 5 --limit 5`, then `--start 10 --limit 5`, then `--start 15 --limit 4`.
+There are 19 reviewed product requests, not 25: the 25 invoices include duplicates
+and non-product lines. Do not fabricate additional requests to reach 25.
+
+## Cost calculations
+
+Only calculate a complete total when all call costs are known and account usage
+has been reconciled. Keep unknown rows separate. Report both:
+
+- credits per attempted product = all test credits / all attempted products;
+- credits per useful recognition = all test credits / manually accepted results.
+
+The second number includes spending on failed searches. Also compare UPC-present,
+UPC-absent and direct-source-URL cases, and report median / maximum per-product cost.
+For a plan priced P with C included credits, nominal Firecrawl cost per useful
+recognition is `(P / C) * measured credits per useful recognition`. Monthly capacity
+is approximately `C / measured credits per useful recognition`, with a reserve for
+retries, changes in site blocking and other users. Actual subscription outlay also
+depends on unused credits and overages. Local Vision compute and other services
+are outside the Firecrawl calculation.
+
+Pricing references (verify at purchase):
+https://docs.firecrawl.dev/billing
+https://docs.firecrawl.dev/features/search
+https://docs.firecrawl.dev/advanced-scraping-guide
+
+Development validation uses mocked HTTP only; no paid benchmark is run in CI.

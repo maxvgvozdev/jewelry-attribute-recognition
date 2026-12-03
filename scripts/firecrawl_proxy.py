@@ -11,10 +11,14 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from service.product_identity import check_candidate, build_queries
+from service.firecrawl_usage import Meter, ProviderStopped, is_pdf
 
 API_URL = "https://api.firecrawl.dev/v2"
 
-def scrape(url, headers, timeout=60):
+def scrape(url, headers, timeout=60, meter=None):
+    if is_pdf(url):
+        raise ValueError("PDF is not a product page")
+    meter = meter or Meter()
     payload = {
         "url": url,
         "formats": ["markdown", {"type": "json",
@@ -23,12 +27,14 @@ def scrape(url, headers, timeout=60):
                 k: {"type": ["string", "null"]} for k in
                 ("product_title", "brand", "mpn", "sku", "upc", "description", "materials_text")
             }}}, {"type": "product"}],
-        "onlyMainContent": True, "waitFor": 3000, "blockAds": True,
+        "parsers": [], "onlyMainContent": True, "waitFor": 3000, "blockAds": True,
         "location": {"country": "US", "languages": ["en-US"]}
     }
-    response = requests.post(API_URL + "/scrape", headers=headers, json=payload, timeout=timeout)
-    response.raise_for_status()
-    data = response.json().get("data") or {}
+    body = meter.post("scrape", headers, payload, timeout)
+    data = body.get("data") or {}
+    metadata = data.get("metadata") or {}
+    if "pdf" in str(metadata.get("contentType", "")).lower() or is_pdf(metadata.get("sourceURL") or url):
+        raise ValueError("PDF response rejected")
     extracted = data.get("json") or {}
     # Only raw page text is allowed to confirm identity. Generated extraction alone
     # must not turn an unverified candidate into an accepted product.
@@ -64,6 +70,7 @@ def main():
         # Compatibility for interactive CLI, but callers should provide structured context.
         brand, _, identifier = param.rpartition(" ")
         context = {"brand": brand, "vendor_item_number": identifier}
+    meter = Meter(context.get("trace_id"))
     deadline = time.monotonic() + 420
     urls, seen, rejected, errors = [], set(), [], []
     record = context.get("upc_record") or {}
@@ -80,13 +87,11 @@ def main():
             if time.monotonic() > deadline - 60:
                 break
             try:
-                response = requests.post(API_URL + "/search", headers=headers,
-                    json={"query": query, "limit": 5, "country": "US"}, timeout=30)
-                response.raise_for_status()
-                for result in (response.json().get("data") or {}).get("web") or []:
+                body = meter.post("search", headers, {"query": query, "limit": 5, "country": "US"}, 30)
+                for result in (body.get("data") or {}).get("web") or []:
                     url = result.get("url", "")
                     path = urlparse(url).path.lower()
-                    if not url.startswith(("https://", "http://")) or any(
+                    if is_pdf(url) or not url.startswith(("https://", "http://")) or any(
                         part in path for part in ("/collections", "/search", "/blog", "/news", "/category")):
                         continue
                     if url not in seen:
@@ -101,8 +106,9 @@ def main():
         if remaining < 5:
             break
         try:
-            item = scrape(url, headers, timeout=min(60, remaining))
+            item = scrape(url, headers, timeout=min(60, remaining), meter=meter)
             identity = check_candidate(context, item)
+            meter.event("candidate", url=url, verified=identity["verified"])
             if identity["verified"]:
                 item.pop("verification_text", None)
                 item["identity"] = identity
@@ -118,6 +124,10 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except ProviderStopped as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(3)
     except Exception as exc:
         print(str(exc), file=sys.stderr)
         sys.exit(1)
+
