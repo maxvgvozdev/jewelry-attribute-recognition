@@ -264,6 +264,9 @@ def _download_image(url: str, dest: Path, referer: str = "") -> str:
             
         resp = requests.get(url, timeout=(10, 30), headers=headers, stream=True)
         resp.raise_for_status()
+        from service.product_media import product_image_url
+        if not product_image_url(resp.url) or "svg" in resp.headers.get("Content-Type", "").lower():
+            raise ValueError("Non-product or unsupported image response")
         dest.parent.mkdir(parents=True, exist_ok=True)
         with open(dest, "wb") as f:
             for chunk in resp.iter_content(chunk_size=1024 * 1024):
@@ -896,6 +899,13 @@ def _build_attributes_from_text_and_vision(
                 if key in attrs and attrs[key] is None and value is not None:
                     attrs[key] = _normalize_to_bc365(key, str(value), category)
 
+    # Model output must not turn structural materials into gemstones. Explicit
+    # BC/invoice values remain authoritative, including supported legacy values.
+    for key in ("center_stone_type", "side_stone_1_type", "side_stone_2_type"):
+        if not (pre_filled_attrs or {}).get(key) and str(attrs.get(key) or "").lower() in (
+                "forged carbon", "carbon fiber", "tantalum", "titanium", "zirconium"):
+            attrs[key] = None
+
     # -----------------------------------------------------------------------
     # 3. PRE-PROCESS: Normalize European Karats & Multilingual Terms
     # -----------------------------------------------------------------------
@@ -922,8 +932,8 @@ def _build_attributes_from_text_and_vision(
     if attrs.get("center_stone_type") is None:
         mentioned_stones = []
         for stone in VALID_BC365_OPTIONS.get("center_stone_type", set()):
-            if stone.lower() in ("other gemstones", "no stone", "enamel", "glass", "resin (plastic)"): continue
-            if stone.lower() in text_lower: mentioned_stones.append(stone)
+            if stone.lower() in ("other gemstones", "no stone", "enamel", "glass", "resin (plastic)", "forged carbon", "carbon fiber", "tantalum", "titanium", "zirconium"): continue
+            if re.search(r"(?<![a-z0-9])" + re.escape(stone.lower()) + r"(?![a-z0-9])", text_lower): mentioned_stones.append(stone)
 
         if mentioned_stones:
             first_stone_idx = len(text_lower)
@@ -945,8 +955,8 @@ def _build_attributes_from_text_and_vision(
             attrs["side_stone_1_type"] = "Diamond"
         else:
             for stone in VALID_BC365_OPTIONS.get("center_stone_type", set()):
-                if stone.lower() in ("other gemstones", "no stone", "enamel", "glass", "resin (plastic)"): continue
-                if stone.lower() in text_lower and stone != attrs.get("center_stone_type"):
+                if stone.lower() in ("other gemstones", "no stone", "enamel", "glass", "resin (plastic)", "forged carbon", "carbon fiber", "tantalum", "titanium", "zirconium"): continue
+                if re.search(r"(?<![a-z0-9])" + re.escape(stone.lower()) + r"(?![a-z0-9])", text_lower) and stone != attrs.get("center_stone_type"):
                     attrs["side_stone_1_type"] = _normalize_to_bc365("side_stone_1_type", stone, category); break
 
     # 5. COLOR & SHAPE EXTRACTION
@@ -956,6 +966,11 @@ def _build_attributes_from_text_and_vision(
         attrs["center_stone_shape"] = _normalize_to_bc365("center_stone_shape", "Round", category)
 
     # 6. MATERIAL & CATEGORY OVERRIDES
+    if attrs.get("metal_color") is None:
+        colors = [color for color in ("White", "Yellow", "Rose")
+                  if re.search(r"\b" + color.lower() + r"\s+gold\b", text_lower)]
+        if len(colors) == 1:
+            attrs["metal_color"] = colors[0]
     if attrs.get("metal_type") is None:
         if "platinum" in text_lower or "950" in text_lower:
             attrs["metal_type"] = "950PL"
@@ -972,18 +987,18 @@ def _build_attributes_from_text_and_vision(
         elif "18k white" in text_lower or "18kt white" in text_lower:
             attrs["metal_type"] = "18K"
             if attrs.get("metal_color") is None: attrs["metal_color"] = "White"
-        elif "18k yellow" in text_lower or "18kt yellow" in text_lower or "18k" in text_lower:
+        elif re.search(r"\b18\s*[- ]?\s*(?:k|kt|karat)(?![a-z])", text_lower):
             attrs["metal_type"] = "18K"
-            if attrs.get("metal_color") is None: attrs["metal_color"] = "Yellow"
+
         elif "14k rose" in text_lower or "14kt rose" in text_lower:
             attrs["metal_type"] = "14K"
             if attrs.get("metal_color") is None: attrs["metal_color"] = "Rose"
         elif "14k white" in text_lower or "14kt white" in text_lower:
             attrs["metal_type"] = "14K"
             if attrs.get("metal_color") is None: attrs["metal_color"] = "White"
-        elif "14k yellow" in text_lower or "14kt yellow" in text_lower or "14k" in text_lower:
+        elif re.search(r"\b14\s*[- ]?\s*(?:k|kt|karat)(?![a-z])", text_lower):
             attrs["metal_type"] = "14K"
-            if attrs.get("metal_color") is None: attrs["metal_color"] = "Yellow"
+
 
     if attrs.get("product_type") is None:
         if "solitaire" in text_lower and "diamond" in text_lower: attrs["product_type"] = _normalize_to_bc365("product_type", "Engagement Rings", category)
@@ -1240,9 +1255,10 @@ def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dic
     page_text = candidate.get("description", "") or ""
     if upc_candidate and candidate is not upc_candidate:
         page_text = upc_candidate["description"] + "\n" + page_text
-    image_urls = candidate.get("images") or []
+    from service.product_media import product_image_url
+    image_urls = [url for url in candidate.get("images") or [] if product_image_url(url)]
     if not image_urls and upc_candidate:
-        image_urls = upc_candidate.get("images") or []
+        image_urls = [url for url in upc_candidate.get("images") or [] if product_image_url(url)]
         confidence_notes.append("Image source: matched UPCitemdb record.")
     confidence_notes.append("Source: " + ("UPCitemdb exact barcode record" if candidate is upc_candidate else "verified product page"))
     confidence_notes.extend(identity.get("warnings", []))
