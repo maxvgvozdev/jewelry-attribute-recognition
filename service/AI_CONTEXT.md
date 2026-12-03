@@ -92,3 +92,13 @@ Use the structured official lookup API, free trial by default (optional server-s
 
 13. Invoice parsing correction (pending test deployment)
 Invoice-only rules preserve mixed silver/gold codes, parse explicit gold color suffixes, prevent substrate materials from entering stone fields, prefer item watch brand over supplier group, and surface review conditions. Existing BC exchange models are unchanged. See INVOICE_PARSING_NOTES.md. Local regression tests pass; literal SKU prompt guidance does not guarantee OCR accuracy and no SKU substitutions are hard-coded. Re-run affected invoices on 8001 before paid Firecrawl tests. Credit accounting, PDF exclusion and quota-error handling remain pending.
+
+
+## Firecrawl cost benchmark
+
+See `FIRECRAWL_BENCHMARK.md`. Per-product UUID traces correlate recognition with
+provider-reported credits in `logs/firecrawl_usage`. Unknown costs stay unknown.
+Run `scripts/benchmark_recognition.py` on the API server, first five reviewed inputs,
+then review quality/cost before continuing. PDF parsing is disabled; provider
+quota/auth/rate-limit failures stop discovery and return HTTP 503. BC JSON models
+remain unchanged. Private invoice/request samples must not be committed.
