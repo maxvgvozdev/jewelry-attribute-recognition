@@ -102,3 +102,11 @@ Run `scripts/benchmark_recognition.py` on the API server, first five reviewed in
 then review quality/cost before continuing. PDF parsing is disabled; provider
 quota/auth/rate-limit failures stop discovery and return HTTP 503. BC JSON models
 remain unchanged. Private invoice/request samples must not be committed.
+
+First Firecrawl trial reconciled at 16 credits but had no usable product images.
+Follow-up deduplicates search queries, skips UPCitemdb tracking URLs before paid
+scrapes, filters obvious site artwork/SVGs and permits UPC gallery fallback. Enrichment
+fills explicit gold color independently of locked fineness and excludes structural
+materials from inferred gemstone fields. Repeat one product on test before resuming
+the batch. Missing provider billing remains unknown even after this single successful
+account reconciliation. See FIRECRAWL_BENCHMARK.md.

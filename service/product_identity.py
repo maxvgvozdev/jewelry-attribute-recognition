@@ -97,4 +97,5 @@ def build_queries(context):
     description = " ".join((context.get("description", "") + " " + " ".join(qualifiers)).split())[:180]
     if queries and description:
         queries.insert(0, queries[0] + " " + description)
-    return queries
+    return list(dict.fromkeys(queries))
+

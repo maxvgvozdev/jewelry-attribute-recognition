@@ -12,12 +12,13 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from service.product_identity import check_candidate, build_queries
 from service.firecrawl_usage import Meter, ProviderStopped, is_pdf
+from service.product_media import product_image_url, merchant_url
 
 API_URL = "https://api.firecrawl.dev/v2"
 
 def scrape(url, headers, timeout=60, meter=None):
-    if is_pdf(url):
-        raise ValueError("PDF is not a product page")
+    if is_pdf(url) or not merchant_url(url):
+        raise ValueError("PDF or UPC tracking URL is not a direct product page")
     meter = meter or Meter()
     payload = {
         "url": url,
@@ -48,11 +49,11 @@ def scrape(url, headers, timeout=60, meter=None):
     if len(variants) == 1:
         for image in variants[0].get("images") or []:
             value = image.get("url", "") if isinstance(image, dict) else image
-            if isinstance(value, str) and value.startswith(("http://", "https://")) and value not in images:
+            if product_image_url(value) and value not in images:
                 images.append(value)
     if not images:
         og = (data.get("metadata") or {}).get("og:image")
-        if isinstance(og, str) and og.startswith(("http://", "https://")):
+        if product_image_url(og):
             images.append(og)
     return {"url": url, "description": description, "product_title": extracted.get("product_title") or "",
             "verification_text": raw, "identifiers": {k: extracted.get(k) for k in ("mpn", "sku", "upc")}, "images": images}
@@ -80,10 +81,10 @@ def main():
         # Gather multiple search queries before selecting a page; never accept result #1 blindly.
         for offer in record.get("offers", [])[:3]:
             link = offer.get("link", "")
-            if link.startswith(("https://", "http://")) and link not in seen:
+            if merchant_url(link) and not is_pdf(link) and link not in seen:
                 urls.append(link)
                 seen.add(link)
-        for query in build_queries(context)[:4]:
+        for query in list(dict.fromkeys(build_queries(context)))[:4]:
             if time.monotonic() > deadline - 60:
                 break
             try:
@@ -91,7 +92,7 @@ def main():
                 for result in (body.get("data") or {}).get("web") or []:
                     url = result.get("url", "")
                     path = urlparse(url).path.lower()
-                    if is_pdf(url) or not url.startswith(("https://", "http://")) or any(
+                    if is_pdf(url) or not merchant_url(url) or any(
                         part in path for part in ("/collections", "/search", "/blog", "/news", "/category")):
                         continue
                     if url not in seen:

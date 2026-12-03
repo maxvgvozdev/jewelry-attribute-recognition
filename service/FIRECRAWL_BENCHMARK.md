@@ -89,3 +89,27 @@ https://docs.firecrawl.dev/features/search
 https://docs.firecrawl.dev/advanced-scraping-guide
 
 Development validation uses mocked HTTP only; no paid benchmark is run in CI.
+
+## First measured trial and follow-up
+
+The first attempt used 16 credits according to both the account balance difference
+and the known journal total. Two HTTP 500 calls omitted billing data; reconciliation
+showed no additional debit in that isolated trial. This does NOT establish that all
+future HTTP 500 responses are free, so missing costs still stop the benchmark.
+The result had no usable product images and requires quality review; do not use
+16 credits as the production average cost per accepted recognition.
+
+Follow-up removes duplicate queries after UPC model insertion, skips UPCitemdb
+`/norob/` tracking links before paid scraping (direct merchant links and checked UPC
+text/images remain available), and filters obvious logos/banners/SVGs before Vision.
+A filtered page gallery can fall back to the matched UPC image list. Redirected SVG
+responses are rejected before inference. These checks do not prove that every
+remaining image depicts the exact product; absence of suitable images remains a
+low-confidence result, not a fabricated gallery.
+
+Gold color can now fill an empty field independently of prefilled fineness, using
+explicit White/Yellow/Rose Gold text. Fineness alone does not imply yellow. Structural
+materials such as forged carbon do not become gemstones through web text or Vision;
+explicit non-null BC/invoice attributes retain priority. JSON exchange models stay
+unchanged. Deploy to test and repeat ONLY the first item (`--limit 1`) from the same
+reviewed input before continuing the remaining items. Record a fresh starting balance.
