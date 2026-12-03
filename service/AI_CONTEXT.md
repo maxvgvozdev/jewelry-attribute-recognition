@@ -88,3 +88,7 @@ BC integration is assumed correct. Exchange schemas remain unchanged, including 
 
 12. UPCitemdb integration update
 Use the structured official lookup API, free trial by default (optional server-side UPCITEMDB_API_KEY for an existing paid account). Exact barcode and brand/context checks gate secondary UPC data. Use model/title/merchant links in discovery; verified UPC description/images can provide fallback. Keep all BC request/response models unchanged and explicit prefill priority intact. See integration_with_BC.md for cache, quotas, validation and deployment limitations. No confirmed UPC record was obtained for the sample 825429254069 during development.
+
+
+13. Invoice parsing correction (pending test deployment)
+Invoice-only rules preserve mixed silver/gold codes, parse explicit gold color suffixes, prevent substrate materials from entering stone fields, prefer item watch brand over supplier group, and surface review conditions. Existing BC exchange models are unchanged. See INVOICE_PARSING_NOTES.md. Local regression tests pass; literal SKU prompt guidance does not guarantee OCR accuracy and no SKU substitutions are hard-coded. Re-run affected invoices on 8001 before paid Firecrawl tests. Credit accounting, PDF exclusion and quota-error handling remain pending.

@@ -332,6 +332,7 @@ Do not extract legal text, payment terms, shipping terms, warranty statements, d
 For each purchased product line item, extract:
 - sku: Vendor product identifier (Article, Item, Style, SKU). Do not use PO/SO/Tracking numbers.
 - sku_alternate: Second product code linked to the same line (e.g., packing-list code). Null if absent.
+- Read reference characters literally, preserving 0/O, 1/I, 5/S, 6/8 and punctuation. Do not repair a reference using a familiar product name. Join wrapped text only inside the same reference cell. If reference characters are illegible, set needs_review=true and describe the uncertainty in review_reason.
 - description: Clean product description. Normalize line breaks to spaces.
 - brand: The specific brand or manufacturer of the item (e.g., Herco, David Yurman, Cartier). Infer from the description if necessary. Null if not present.
 - category: Must be either "jewelry" or "watch". Use "watch" if the item is a timepiece.
@@ -1417,29 +1418,27 @@ def parse_invoice(file: UploadFile = File(...)):
         
         vendor_name = llm_result.get("vendor_name", "")
         raw_line_items = llm_result.get("line_items", [])
+        from service.invoice_attributes import attributes_from_invoice, invoice_category
+        review_reasons = []
+        if not raw_line_items:
+            review_reasons.append("No product lines recognized; review the invoice.")
+        if llm_result.get("review_reason"):
+            review_reasons.append(str(llm_result["review_reason"]))
         
         processed_items = []
         for raw_item in raw_line_items:
             desc = raw_item.get("description") or ""
             sku = raw_item.get("sku") or ""
             
-            # Determine category (fallback to text heuristics if AI failed to output it)
-            item_category = raw_item.get("category", "").lower()
-            if not item_category:
-                desc_lower = desc.lower()
-                if "watch" in desc_lower or "mvt" in desc_lower or "movement" in desc_lower or "mm" in desc_lower:
-                    item_category = "watch"
-                else:
-                    item_category = "jewelry"
-            
-            item_attrs = _build_attributes_from_text_and_vision(
-                brand=vendor_name,
-                text=desc,
-                vision_results=[],
-                item_number=sku,
-                pre_filled_attrs=None,
-                category=item_category
-            )
+            item_category = invoice_category(raw_item)
+            fields = WatchAttributes.model_fields if item_category == "watch" else JewelryAttributes.model_fields
+            baseline_attrs = _build_attributes_from_text_and_vision(
+                brand=raw_item.get("brand") or vendor_name, text=desc, vision_results=[],
+                item_number=sku, pre_filled_attrs=None, category=item_category)
+            item_attrs, line_reasons = attributes_from_invoice(
+                raw_item, vendor_name, fields, VALID_BC365_OPTIONS, _normalize_to_bc365,
+                baseline=baseline_attrs)
+            review_reasons.extend(f"{sku or 'Missing SKU'}: {reason}" for reason in line_reasons)
             
             raw_item["attributes"] = item_attrs
             processed_items.append(InvoiceLineItem(**raw_item))
@@ -1453,8 +1452,8 @@ def parse_invoice(file: UploadFile = File(...)):
             subtotal=llm_result.get("subtotal"),
             freight=llm_result.get("freight"),
             total=llm_result.get("total"),
-            needs_review=llm_result.get("needs_review", False),
-            review_reason=llm_result.get("review_reason")
+            needs_review=bool(llm_result.get("needs_review", False) or review_reasons),
+            review_reason="; ".join(review_reasons) or None
         )
         
     except Exception as e:
@@ -1533,3 +1532,4 @@ if __name__ == "__main__":
         except Exception:
             import uvicorn
             uvicorn.run(app, host=API_HOST, port=API_PORT, log_level=LOG_LEVEL.lower())
+
