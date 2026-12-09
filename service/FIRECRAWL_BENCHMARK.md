@@ -113,3 +113,35 @@ materials such as forged carbon do not become gemstones through web text or Visi
 explicit non-null BC/invoice attributes retain priority. JSON exchange models stay
 unchanged. Deploy to test and repeat ONLY the first item (`--limit 1`) from the same
 reviewed input before continuing the remaining items. Record a fresh starting balance.
+
+
+## Gallery identity correction after the second trial
+
+The repeat trial reported 9 known credits, no unknown call costs and 618.16 seconds
+elapsed. The account moved from the previously recorded 870 to 861. Four Firecrawl
+calls took about 12 seconds; the remaining time was after discovery, including image
+processing. The UPC image array contained a visibly different product according to
+its URL description. Therefore this is not an accepted full recognition or a reliable
+production average. The 44% credit reduction alone does not establish usable quality.
+
+This correction supersedes the earlier UPC gallery fallback: an exact barcode record
+can supply checked text, query terms and merchant leads, but does not authenticate its
+images. Only images bound to the single-product-variant gallery of the verified page
+are eligible for Vision. UPC arrays and generic Open Graph images have no such binding
+and are excluded, even if their filenames appear to contain the requested reference.
+The internal proxy now carries image source/page provenance; no BC fields are added.
+Image order does not prove front/side angles, so unspecified views use `additional`.
+
+The association check reduces contamination; it is not visual proof that provider
+product extraction is perfect. Pages lacking a bound gallery return text/prefill-only
+attributes and an explanation in confidence.notes, with low confidence. No extra paid
+Firecrawl calls or speculative Vision identity checks are added to recover an image.
+Unfilled gemstone colors/shapes are cleared when no gemstone type is established;
+non-null BC/invoice values remain authoritative.
+
+After deploying, repeat only the first item with `--limit 1` and record a fresh account
+balance. Expect that this item may return zero images until a product-bound gallery is
+available. Check that inappropriate UPC photos no longer reach Vision and that the
+text-only result does not invent gemstone color or surface finish. Review this outcome
+before resuming the remaining sample; do not call a text-only result a complete visual
+recognition. Existing unknown-billing stops and BC timeout limitations remain.

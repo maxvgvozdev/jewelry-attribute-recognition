@@ -43,6 +43,7 @@ def scrape(url, headers, timeout=60, meter=None):
     description = "\n".join(str(extracted.get(k) or "") for k in
                             ("product_title", "description", "materials_text"))
     images = []
+    image_evidence = []
     product = data.get("product") or {}
     # Reject ambiguous multi-variant galleries rather than mix different products.
     variants = product.get("variants") or []
@@ -51,12 +52,13 @@ def scrape(url, headers, timeout=60, meter=None):
             value = image.get("url", "") if isinstance(image, dict) else image
             if product_image_url(value) and value not in images:
                 images.append(value)
+                image_evidence.append({"url": value, "source": "product_variant", "source_page": url})
     if not images:
         og = (data.get("metadata") or {}).get("og:image")
         if product_image_url(og):
             images.append(og)
     return {"url": url, "description": description, "product_title": extracted.get("product_title") or "",
-            "verification_text": raw, "identifiers": {k: extracted.get(k) for k in ("mpn", "sku", "upc")}, "images": images}
+            "verification_text": raw, "identifiers": {k: extracted.get(k) for k in ("mpn", "sku", "upc")}, "images": images, "image_evidence": image_evidence}
 
 def main():
     if len(sys.argv) < 3:
@@ -131,4 +133,3 @@ if __name__ == "__main__":
     except Exception as exc:
         print(str(exc), file=sys.stderr)
         sys.exit(1)
-

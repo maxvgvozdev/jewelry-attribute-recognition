@@ -102,7 +102,38 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(error.exception.status_code, 503)
         self.assertEqual(self.search.call_args.args[1]["trace_id"], "test-trace")
 
+    def test_unbound_upc_and_og_images_never_reach_vision(self):
+        from service.upc_lookup import parse_record
+        self.payload.upc_code = "825429254069"
+        self.env["_check_upc"].return_value = parse_record({"items": [{
+            "upc": self.payload.upc_code, "brand": "John Hardy", "title": "Silver Bracelet",
+            "images": ["https://cdn.test/opaque.jpeg", "https://cdn.test/wrong_14k.jpg"]
+        }]}, self.payload.upc_code)
+        self.search.return_value["data"][0]["images"] = ["https://cdn.test/og.jpeg"]
+        self.env["_download_image"] = Mock()
+        self.env["_analyze_image"] = Mock()
+        result = self.env["run_jewelry_workflow"](self.payload)
+        self.env["_download_image"].assert_not_called()
+        self.env["_analyze_image"].assert_not_called()
+        self.assertEqual(result["evidence"]["images"], [])
+        self.assertEqual(result["confidence"]["overall"], "low")
+        self.assertTrue(any("Excluded 3" in note for note in result["confidence"]["notes"]))
+
+    def test_bound_gallery_can_reach_vision_without_invented_angle(self):
+        from datetime import datetime
+        from types import SimpleNamespace
+        page = self.search.return_value["data"][0]
+        url = "https://cdn.test/gallery.jpg"
+        page["images"] = [url]
+        page["image_evidence"] = [{"url": url, "source": "product_variant",
+                                   "source_page": page["url"]}]
+        self.env.update(datetime=datetime, ARTIFACTS_DIR=Path("unused-artifacts"),
+            VISION_EXTRACTION_PROMPT="test", _download_image=Mock(return_value="unused.jpg"),
+            _analyze_image=Mock(return_value={"analysis": "{}"}),
+            ImageEvidence=lambda **values: SimpleNamespace(dict=lambda: values))
+        result = self.env["run_jewelry_workflow"](self.payload)
+        self.env["_analyze_image"].assert_called_once()
+        self.assertEqual(result["evidence"]["images"][0]["view_type"], "additional")
+
 if __name__ == "__main__":
     unittest.main()
-
-

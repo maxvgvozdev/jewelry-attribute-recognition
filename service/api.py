@@ -1255,11 +1255,12 @@ def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dic
     page_text = candidate.get("description", "") or ""
     if upc_candidate and candidate is not upc_candidate:
         page_text = upc_candidate["description"] + "\n" + page_text
-    from service.product_media import product_image_url
-    image_urls = [url for url in candidate.get("images") or [] if product_image_url(url)]
-    if not image_urls and upc_candidate:
-        image_urls = [url for url in upc_candidate.get("images") or [] if product_image_url(url)]
-        confidence_notes.append("Image source: matched UPCitemdb record.")
+    from service.product_media import select_product_images, clear_unsupported_stone_details
+    image_urls, rejected_images = select_product_images(candidate, upc_candidate)
+    if rejected_images:
+        confidence_notes.append(f"Excluded {rejected_images} image(s): no verified product-gallery association.")
+    if not image_urls:
+        confidence_notes.append("No product-associated gallery verified; attributes use text and BC/invoice values only.")
     confidence_notes.append("Source: " + ("UPCitemdb exact barcode record" if candidate is upc_candidate else "verified product page"))
     confidence_notes.extend(identity.get("warnings", []))
     # This flag now represents two independent supplied identifier kinds,
@@ -1275,8 +1276,8 @@ def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dic
 
     vision_results: List[Dict[str, Any]] = []
     for idx, img_url in enumerate(image_urls[:3], start=1):
-        view_map = {1: "front", 2: "side", 3: "additional"}
-        view_type = view_map.get(idx, "additional")
+        # Gallery order does not establish camera angle.
+        view_type = "additional"
         local_name = ARTIFACTS_DIR / f"svc_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}_{idx}.jpg"
         try:
             local_path = _download_image(img_url, local_name, referer=resolved_url)
@@ -1312,6 +1313,8 @@ def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dic
     # Normalize every final value, including heuristic assignments.
     attrs_dict = {key: _normalize_to_bc365(key, str(value), category) if value is not None else None
                   for key, value in attrs_dict.items()}
+
+    attrs_dict = clear_unsupported_stone_details(attrs_dict, pre_filled_attrs)
 
     return {
         "item": {"brand": brand, "vendor_item_number": vendor_item_number, "upc_code": upc_code, "source_url": source_url, "resolved_item_url": resolved_url, "category": category},
@@ -1565,5 +1568,3 @@ if __name__ == "__main__":
         except Exception:
             import uvicorn
             uvicorn.run(app, host=API_HOST, port=API_PORT, log_level=LOG_LEVEL.lower())
-
-
