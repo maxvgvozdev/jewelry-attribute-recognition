@@ -933,7 +933,7 @@ def _build_attributes_from_text_and_vision(
         mentioned_stones = []
         for stone in VALID_BC365_OPTIONS.get("center_stone_type", set()):
             if stone.lower() in ("other gemstones", "no stone", "enamel", "glass", "resin (plastic)", "forged carbon", "carbon fiber", "tantalum", "titanium", "zirconium"): continue
-            if re.search(r"(?<![a-z0-9])" + re.escape(stone.lower()) + r"(?![a-z0-9])", text_lower): mentioned_stones.append(stone)
+            if re.search(r"(?<![a-z0-9])" + re.escape(stone.lower()) + r"s?(?![a-z0-9])", text_lower): mentioned_stones.append(stone)
 
         if mentioned_stones:
             first_stone_idx = len(text_lower)
@@ -950,14 +950,18 @@ def _build_attributes_from_text_and_vision(
                 else: attrs["center_stone_type"] = _normalize_to_bc365("center_stone_type", first_stone, category)
             else: attrs["center_stone_type"] = _normalize_to_bc365("center_stone_type", first_stone, category)
 
+    # Pavé/halo describes a setting, not a second independently established stone.
     if attrs.get("side_stone_1_type") is None:
-        if ("paved" in text_lower or "pave" in text_lower or "halo" in text_lower) and attrs.get("center_stone_type") == "Diamond":
-            attrs["side_stone_1_type"] = "Diamond"
-        else:
-            for stone in VALID_BC365_OPTIONS.get("center_stone_type", set()):
-                if stone.lower() in ("other gemstones", "no stone", "enamel", "glass", "resin (plastic)", "forged carbon", "carbon fiber", "tantalum", "titanium", "zirconium"): continue
-                if re.search(r"(?<![a-z0-9])" + re.escape(stone.lower()) + r"(?![a-z0-9])", text_lower) and stone != attrs.get("center_stone_type"):
-                    attrs["side_stone_1_type"] = _normalize_to_bc365("side_stone_1_type", stone, category); break
+        for stone in VALID_BC365_OPTIONS.get("center_stone_type", set()):
+            if stone.lower() in ("other gemstones", "no stone", "enamel", "glass", "resin (plastic)",
+                                 "forged carbon", "carbon fiber", "tantalum", "titanium", "zirconium"):
+                continue
+            name = re.escape(stone.lower())
+            side_pattern = r"\b(?:side|accent)\s+(?:stones?\s*[:=-]?\s*)?" + name + r"s?\b"
+            side_pattern_reverse = r"\b" + name + r"s?\s+(?:side|accent)\s+stones?\b"
+            if re.search(side_pattern, text_lower) or re.search(side_pattern_reverse, text_lower):
+                attrs["side_stone_1_type"] = _normalize_to_bc365("side_stone_1_type", stone, category)
+                break
 
     # 5. COLOR & SHAPE EXTRACTION
     if attrs.get("stone_primary_color") is None and "diamond" in text_lower:
@@ -1012,7 +1016,7 @@ def _build_attributes_from_text_and_vision(
     if attrs.get("engagement_ring_type") is None and "solitaire" in text_lower:
         attrs["engagement_ring_type"] = _normalize_to_bc365("engagement_ring_type", "Solitaire", category)
         
-    if attrs.get("wedding_band_setting_type") is None and ("pavé" in text_lower or "pave" in text_lower or "paved" in text_lower):
+    if attrs.get("product_type") == "Wedding Bands" and attrs.get("wedding_band_setting_type") is None and ("pavé" in text_lower or "pave" in text_lower or "paved" in text_lower):
         attrs["wedding_band_setting_type"] = _normalize_to_bc365("wedding_band_setting_type", "Pave", category)
 
     return attrs
@@ -1314,6 +1318,8 @@ def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dic
     attrs_dict = {key: _normalize_to_bc365(key, str(value), category) if value is not None else None
                   for key, value in attrs_dict.items()}
 
+    from service.attribute_rules import clear_inapplicable_fields
+    attrs_dict = clear_inapplicable_fields(attrs_dict, pre_filled_attrs)
     attrs_dict = clear_unsupported_stone_details(attrs_dict, pre_filled_attrs)
 
     return {

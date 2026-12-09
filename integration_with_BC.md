@@ -226,3 +226,10 @@ Validation: 26 offline tests passed, including API schema preservation, UPC/EAN 
 ## Image identity gate (unchanged exchange contract)
 
 Vision inputs require internal provenance binding the image to the single-variant product gallery of the verified page. A matched UPC record, an image filename or a generic Open Graph picture alone is insufficient. Without a bound gallery, the service returns text/prefill-only attributes, an empty image list and an explanation in existing confidence.notes. Gallery order is not a camera angle; unclassified views use additional. No request/response JSON fields are added. Non-null prefill stays authoritative, including gemstone details. See service/FIRECRAWL_BENCHMARK.md for the repeat trial findings and limitations.
+
+
+## Candidate diagnostics and category filtering
+
+Discovery deduplicates candidate URLs without known tracking parameters (srsltid, utm_* and click IDs), preserving product/variant/size queries and fragment routes. The original first URL is still fetched. Candidate billing journal events include reason_codes, raw_identifier_matches, product_identifier_matches, brand confirmation and context conflicts; raw page content and credentials are not logged. Acceptance rules are not relaxed.
+
+Inferred wedding-band settings are restricted to Wedding Bands. Other inferred category-specific fields are filtered against product_type at the final workflow boundary, including Vision output; explicit non-null BC/invoice values retain priority. Pavé/halo alone does not establish a second stone. Text-derived side stones require an explicit side/accent role. No BC request/response JSON fields change.

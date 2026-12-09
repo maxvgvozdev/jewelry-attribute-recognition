@@ -68,9 +68,27 @@ def check_candidate(context, candidate):
     # A manufacturer reference, when provided, cannot be replaced by a weak vendor ID.
     required = "manufacturer_item_number" if identifiers["manufacturer_item_number"] else None
     identifier_ok = (required in matches or "upc_code" in matches) if required else bool(matches)
+    raw_matches = [key for key, value in identifiers.items() if value and has_identifier(value, text)]
+    extracted_matches = [key for key, value in identifiers.items() if value and
+                         any(canonical(value) == canonical(page_id) for page_id in page_ids.values() if page_id)]
+    reason_codes = []
+    if not brand_ok:
+        reason_codes.append("brand_not_in_page")
+    if not raw_matches:
+        reason_codes.append("identifier_not_in_raw_page")
+    if not extracted_matches:
+        reason_codes.append("identifier_not_in_product_data")
+    if not matches and raw_matches and extracted_matches:
+        reason_codes.append("raw_and_product_identifiers_do_not_agree")
+    if required and not identifier_ok:
+        reason_codes.append("required_manufacturer_identifier_not_confirmed")
+    if conflicts:
+        reason_codes.append("context_conflict")
     verified = brand_ok and identifier_ok and not conflicts
     return {"verified": verified, "matched_identifiers": matches,
             "brand_confirmed": brand_ok, "conflicts": conflicts,
+            "reason_codes": reason_codes, "raw_identifier_matches": raw_matches,
+            "product_identifier_matches": extracted_matches,
             "reason": "Brand and identifier found in page content." if verified else
                       "Identity not confirmed or supplied description conflicts with page."}
 
@@ -98,4 +116,3 @@ def build_queries(context):
     if queries and description:
         queries.insert(0, queries[0] + " " + description)
     return list(dict.fromkeys(queries))
-
