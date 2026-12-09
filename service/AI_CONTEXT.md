@@ -110,3 +110,15 @@ fills explicit gold color independently of locked fineness and excludes structur
 materials from inferred gemstone fields. Repeat one product on test before resuming
 the batch. Missing provider billing remains unknown even after this single successful
 account reconciliation. See FIRECRAWL_BENCHMARK.md.
+
+
+## Gallery identity correction (supersedes UPC image fallback)
+
+The repeat benchmark used 9 credits but mixed unrelated UPC photographs, so quality
+was not accepted. Exact UPC/brand match does not validate the image array. Vision now
+requires internal provenance tying each image to the single-variant gallery of a
+verified product page; UPC-only and Open Graph pictures are excluded. Return text and
+prefill with low confidence if a bound gallery is absent. Unknown view angles use the
+existing `additional` value. No new BC fields or paid discovery/model calls are added.
+Clear inferred gemstone color/shape when no gemstone type is established, preserving
+explicit prefill. See FIRECRAWL_BENCHMARK.md for one-item retest and limitations.
