@@ -122,3 +122,15 @@ prefill with low confidence if a bound gallery is absent. Unknown view angles us
 existing `additional` value. No new BC fields or paid discovery/model calls are added.
 Clear inferred gemstone color/shape when no gemstone type is established, preserving
 explicit prefill. See FIRECRAWL_BENCHMARK.md for one-item retest and limitations.
+
+## Candidate deduplication and category inference
+
+Current first-five sample cost: 87 credits, all text-only partial results (not a
+complete recognition cost estimate). Deduplicate candidate URL keys by removing
+known ad tracking parameters only; preserve product queries and hash routes and
+fetch the first original URL. Journals now include structured rejection reasons,
+brand/context checks and raw-vs-product identifier match lists. No identity rule
+relaxation. Clear inferred category-specific fields when product_type is incompatible,
+but retain explicit non-null BC/invoice values. Pavé/halo alone cannot establish
+side stones. See FIRECRAWL_BENCHMARK.md. Continue next five untested items after test
+deployment and fresh balance capture; no paid requests are made in development.

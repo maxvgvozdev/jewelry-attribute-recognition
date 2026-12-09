@@ -11,6 +11,7 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from service.product_identity import check_candidate, build_queries
+from service.discovery_urls import candidate_url_key
 from service.firecrawl_usage import Meter, ProviderStopped, is_pdf
 from service.product_media import product_image_url, merchant_url
 
@@ -83,9 +84,13 @@ def main():
         # Gather multiple search queries before selecting a page; never accept result #1 blindly.
         for offer in record.get("offers", [])[:3]:
             link = offer.get("link", "")
-            if merchant_url(link) and not is_pdf(link) and link not in seen:
-                urls.append(link)
-                seen.add(link)
+            if merchant_url(link) and not is_pdf(link):
+                key = candidate_url_key(link)
+                if key not in seen:
+                    urls.append(link)
+                    seen.add(key)
+                else:
+                    meter.event("candidate_skipped", url=link, reason="duplicate_tracking_url")
         for query in list(dict.fromkeys(build_queries(context)))[:4]:
             if time.monotonic() > deadline - 60:
                 break
@@ -97,9 +102,12 @@ def main():
                     if is_pdf(url) or not merchant_url(url) or any(
                         part in path for part in ("/collections", "/search", "/blog", "/news", "/category")):
                         continue
-                    if url not in seen:
+                    key = candidate_url_key(url)
+                    if key not in seen:
                         urls.append(url)
-                        seen.add(url)
+                        seen.add(key)
+                    else:
+                        meter.event("candidate_skipped", url=url, reason="duplicate_tracking_url")
             except requests.RequestException as exc:
                 errors.append(str(exc))
     else:
@@ -111,7 +119,7 @@ def main():
         try:
             item = scrape(url, headers, timeout=min(60, remaining), meter=meter)
             identity = check_candidate(context, item)
-            meter.event("candidate", url=url, verified=identity["verified"])
+            meter.event("candidate", url=url, **identity)
             if identity["verified"]:
                 item.pop("verification_text", None)
                 item["identity"] = identity

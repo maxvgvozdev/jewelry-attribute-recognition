@@ -145,3 +145,36 @@ available. Check that inappropriate UPC photos no longer reach Vision and that t
 text-only result does not invent gemstone color or surface finish. Review this outcome
 before resuming the remaining sample; do not call a text-only result a complete visual
 recognition. Existing unknown-billing stops and BC timeout limitations remain.
+
+## First five current-version attempts and next correction
+
+The first five distinct sample items consumed 87 credits (9, 11, 33, 23, 11),
+mean 17.4 and median 11 credits per attempt. These are text-only partial results;
+none had an accepted gallery. They do not measure full visual recognition cost or
+cost per manually accepted complete product. The latest four-item batch consumed
+78 credits, fully reconciled against the account balance. The current checkpoint
+is 774 credits, subject to other account activity.
+
+One expensive item fetched the same merchant page twice with different srsltid
+parameters. Candidate keys now remove known tracking parameters only, preserving
+product path queries, variant/size parameters and hash product routes. Fetch the
+first original URL; duplicate candidates are skipped before paid scraping. Removing
+one duplicate can allow a different unique candidate into the five-page limit, so
+this change is not a guaranteed reduction in the total cost of every request.
+
+Candidate journal entries now record structured reason codes, raw-page identifier
+matches, extracted-product identifier matches, brand checks and conflicts. This
+explains rejections without logging complete page bodies or weakening identity
+checks. A successful scrape of a rejected page can still cost credits.
+
+The batch also exposed wedding-band settings on bracelets/pendants and automatic
+duplicate Diamond roles. Final inferred category-specific attributes are now gated
+by product_type, including Vision output. Explicit non-null prefill is preserved.
+Pavé/halo alone no longer establishes a second stone. An explicit side/accent role
+is required for text inference of side_stone_1_type. Plural gemstone mentions such
+as diamonds remain recognized. No BC models change.
+
+After deploying this correction, continue with the next five untested requests
+(`--start 5 --limit 5 --credit-stop 100`) after recording a fresh balance. No need
+to repeat the same first five just to measure these changes. Review the next ZIP
+before continuing. Test development uses offline fixtures and consumes no credits.
