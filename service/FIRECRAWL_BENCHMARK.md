@@ -210,3 +210,36 @@ After test deployment, repeat only items 6–7 (`--start 5 --limit 2 --credit-st
 from the reviewed file, after checking the fresh balance (last checkpoint 725).
 Inspect the ZIP before continuing remaining untested items 11–19. The two-item run
 is a targeted regression check and must be kept separate from distinct-item averages.
+
+## Discovery recovery after the full sample
+
+All 19 distinct inputs were attempted across evolving versions: 208 credits, 11
+HTTP 200s (mostly partial), 8 HTTP 404s. Including earlier repeated checks consumed
+257 credits from 886 to 629. This is not a validated full-recognition cost estimate.
+An independent public web check found documentation for several failed base models;
+missing exact query matches do not establish that a brand has no internet coverage.
+
+Next version adds bounded base-model discovery for numeric size suffixes on Lashbrook
+and LAGOS, and supplier-free exact-reference queries for Quality Gold/Stuller. Model
+family pages remain insufficient by themselves. Require the model in raw text AND
+product IDs and the exact requested size in extracted selected-product data AND a
+single explicit raw size label. Contradictory selected size rejects even a matching
+full SKU. No generic SKU suffix removal or size guessing. Exact literal references
+containing colons/decimal sizes also match correctly. The original brand/context
+gates and full-reference image eligibility are retained. Broader discovery may add
+cost to formerly empty searches; it is not a promised savings feature.
+
+Explicit jewelry text rules fill supported clasp/chain/shape values, preserve locked
+prefill, and still clear excluded display-chain fields. Vision uses one verified
+image by default; VISION_PRODUCT_IMAGE_LIMIT=3 restores up to three. Fewer views may
+reduce extracted detail. The change reduces call count, not a guaranteed latency.
+No remote model/provider calls are used in development; 113 offline tests pass.
+
+After deployment, target previously failed cases (e.g. one Lashbrook and Stuller)
+and the chain with an explicit Lobster Clasp before paying to repeat all 19. Record
+new balances and keep these regression attempts separate from distinct-item totals.
+Actual yield/cost and model latency remain unmeasured for this version. Supplier-free
+searches cannot alone validate a rebranded product; supplier feeds, exact barcode
+cross-references or another authoritative relationship are still needed for those
+cases. If information truly does not exist publicly, use BC/invoice data or supplier
+material rather than invent attributes. BC JSON schemas remain unchanged.

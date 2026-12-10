@@ -1271,7 +1271,7 @@ def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dic
     page_text = candidate.get("description", "") or ""
     if upc_candidate and candidate is not upc_candidate:
         page_text = upc_candidate["description"] + "\n" + page_text
-    from service.product_media import select_product_images, clear_unsupported_stone_details
+    from service.product_media import select_product_images, clear_unsupported_stone_details, product_image_limit
     image_urls, rejected_images = select_product_images(candidate, upc_candidate, context)
     if rejected_images:
         confidence_notes.append(f"Excluded {rejected_images} image(s): no verified full-reference gallery association.")
@@ -1291,7 +1291,10 @@ def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dic
         host = ""
 
     vision_results: List[Dict[str, Any]] = []
-    for idx, img_url in enumerate(image_urls[:3], start=1):
+    image_limit = product_image_limit()
+    if len(image_urls) > image_limit:
+        confidence_notes.append(f"Vision uses first {image_limit} verified image(s); additional views not analyzed.")
+    for idx, img_url in enumerate(image_urls[:image_limit], start=1):
         # Gallery order does not establish camera angle.
         view_type = "additional"
         local_name = ARTIFACTS_DIR / f"svc_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}_{idx}.jpg"
@@ -1326,6 +1329,9 @@ def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dic
             attrs_dict[key] = _normalize_to_bc365(key, str(value), category)
     if category != "watch" and attrs_dict.get("product_type") == "Bracelets":
         attrs_dict["necklace_type"] = None
+    if category != "watch":
+        from service.text_attributes import fill_explicit_jewelry_details
+        attrs_dict = fill_explicit_jewelry_details(attrs_dict, page_text, pre_filled_attrs)
     # Normalize every final value, including heuristic assignments.
     attrs_dict = {key: _normalize_to_bc365(key, str(value), category) if value is not None else None
                   for key, value in attrs_dict.items()}
