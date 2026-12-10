@@ -262,3 +262,8 @@ The earlier specific-hint exception is superseded: after two confirmed base-mode
 ### Explicit chain construction
 
 Text enrichment requires a direct construction label (for example Curb Chain) or a clasp-chain title form. Cable-like curves do not imply Cable construction. Conflicting explicit chain labels stay unresolved and non-null prefilled attributes stay authoritative. No BC contract or enum changes.
+
+
+### Exact structured-variant galleries
+
+A verified page can supply opaque image URLs when exactly one structured product variant matches the complete preferred manufacturer/vendor reference, that reference is also confirmed in raw page text, and any supplied UPC does not conflict with variant gtin. Only that variant's images are used; duplicate matching variants remain ambiguous. This route supplements the single-gallery/full-filename check and does not authorize base-model, OG or UPC-only photos. Known artwork/on-model filenames stay excluded. The default one-image limit remains; newly eligible photos may add local inference time without extra Firecrawl calls. Public BC JSON and prefill priority are unchanged. Internal media_extraction events explain gallery binding; see service/FIRECRAWL_BENCHMARK.md.

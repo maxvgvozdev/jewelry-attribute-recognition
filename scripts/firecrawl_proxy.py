@@ -14,11 +14,11 @@ from service.product_identity import check_candidate, build_queries
 from service.discovery_urls import candidate_url_key
 from service.candidate_priority import discovery_priority, stop_broad_size_candidates
 from service.firecrawl_usage import Meter, ProviderStopped, is_pdf
-from service.product_media import product_image_url, merchant_url
+from service.product_media import product_image_url, merchant_url, bind_product_gallery
 
 API_URL = "https://api.firecrawl.dev/v2"
 
-def scrape(url, headers, timeout=60, meter=None):
+def scrape(url, headers, timeout=60, meter=None, context=None):
     if is_pdf(url) or not merchant_url(url):
         raise ValueError("PDF or UPC tracking URL is not a direct product page")
     meter = meter or Meter()
@@ -44,17 +44,9 @@ def scrape(url, headers, timeout=60, meter=None):
     raw = data.get("markdown") or ""
     description = "\n".join(str(extracted.get(k) or "") for k in
                             ("product_title", "description", "materials_text"))
-    images = []
-    image_evidence = []
-    product = data.get("product") or {}
-    # Reject ambiguous multi-variant galleries rather than mix different products.
-    variants = product.get("variants") or []
-    if len(variants) == 1:
-        for image in variants[0].get("images") or []:
-            value = image.get("url", "") if isinstance(image, dict) else image
-            if product_image_url(value) and value not in images:
-                images.append(value)
-                image_evidence.append({"url": value, "source": "product_variant", "source_page": url})
+    images, image_evidence, media_summary = bind_product_gallery(
+        data.get("product"), url, context or {}, raw)
+    meter.event("media_extraction", url=url, **media_summary)
     if not images:
         og = (data.get("metadata") or {}).get("og:image")
         if product_image_url(og):
@@ -131,7 +123,7 @@ def main():
         if remaining < 5:
             break
         try:
-            item = scrape(url, headers, timeout=min(60, remaining), meter=meter)
+            item = scrape(url, headers, timeout=min(60, remaining), meter=meter, context=context)
             identity = check_candidate(context, item)
             meter.event("candidate", url=url, **identity)
             if identity["verified"]:

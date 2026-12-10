@@ -215,3 +215,34 @@ tests pass; no provider/model calls. Private requests/results are not committed.
 Remaining watch evidence ('Carbon & Titanium, Nylon') lacks explicit component
 labels; no new component assignments are guessed. No BC schema or enum changes.
 Balance stays at the last reported 551; live behavior for this patch is unmeasured.
+
+
+## Exact structured-variant image binding
+
+Latest live checkpoint: item 8 returned STSILVER/14K and Curb in 25.53 seconds,
+11 credits; account 551 to 540. It remained text-only. Prior archived provider
+product payloads are unavailable, so photo coverage cannot be inferred offline.
+
+The new gallery route uses deterministic Firecrawl product.variants entries:
+require exactly one variant whose sku/mpn matches the complete preferred
+manufacturer reference (or vendor reference), full reference in raw page text,
+and no conflicting supplied UPC versus variant gtin. On an independently verified
+page, this permits that exact variant's images even with opaque filenames and
+other nonmatching variants present. Duplicate matching variants remain rejected.
+No base-SKU truncation, UPC-only image binding, OG/UPC-gallery acceptance or Vision
+identity guessing. The previous single-gallery/full-filename route stays available
+without contradictory variant identifiers. Known artwork/on-model filenames are
+excluded. This is structured association evidence, not a visual correctness guarantee.
+
+media_extraction journal events record variant_count, exact_variant_count,
+bound_image_count and binding method. No provider payload or private images are
+committed. The existing scrape payload/call budget is unchanged; default one image
+limits local inference. Newly eligible images can increase model latency.
+133 offline tests pass, including opaque exact-variant galleries, conflicting UPC,
+wrong reference/page, missing raw evidence, duplicate matches and legacy fallback.
+No paid development calls or live coverage claims. BC JSON schemas, enums and
+non-null prefill priority stay unchanged. After deployment, test one item only
+and inspect the media journal before repeating any larger sample.
+
+Provider schema reference: https://github.com/firecrawl/firecrawl/blob/main/apps/js-sdk/firecrawl/src/v2/types.ts
+(ProductVariant: sku, mpn, gtin, images; ProductProfile: variants).
