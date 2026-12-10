@@ -1331,7 +1331,8 @@ def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dic
         attrs_dict["necklace_type"] = None
     if category != "watch":
         from service.text_attributes import fill_explicit_jewelry_details
-        attrs_dict = fill_explicit_jewelry_details(attrs_dict, page_text, pre_filled_attrs)
+        attrs_dict = fill_explicit_jewelry_details(attrs_dict, page_text, pre_filled_attrs,
+                        VALID_BC365_OPTIONS.get("center_stone_type", ()))
     # Normalize every final value, including heuristic assignments.
     attrs_dict = {key: _normalize_to_bc365(key, str(value), category) if value is not None else None
                   for key, value in attrs_dict.items()}
@@ -1596,3 +1597,6 @@ if __name__ == "__main__":
         except Exception:
             import uvicorn
             uvicorn.run(app, host=API_HOST, port=API_PORT, log_level=LOG_LEVEL.lower())
+
+
+

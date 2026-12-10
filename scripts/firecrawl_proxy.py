@@ -12,6 +12,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from service.product_identity import check_candidate, build_queries
 from service.discovery_urls import candidate_url_key
+from service.candidate_priority import discovery_priority, stop_broad_size_candidates
 from service.firecrawl_usage import Meter, ProviderStopped, is_pdf
 from service.product_media import product_image_url, merchant_url
 
@@ -77,6 +78,7 @@ def main():
     meter = Meter(context.get("trace_id"))
     deadline = time.monotonic() + 420
     urls, seen, rejected, errors = [], set(), [], []
+    result_metadata = {}
     record = context.get("upc_record") or {}
     if command == "scrape":
         urls = [param]
@@ -103,6 +105,10 @@ def main():
                         part in path for part in ("/collections", "/search", "/blog", "/news", "/category")):
                         continue
                     key = candidate_url_key(url)
+                    metadata = result_metadata.setdefault(key, {})
+                    for name in ("title", "description"):
+                        if not metadata.get(name) and isinstance(result.get(name), str):
+                            metadata[name] = result[name][:2000]
                     if key not in seen:
                         urls.append(url)
                         seen.add(key)
@@ -112,7 +118,15 @@ def main():
                 errors.append(str(exc))
     else:
         raise ValueError("Unknown command")
+    if command == "search":
+        urls.sort(key=lambda url: discovery_priority(context, url, result_metadata.get(candidate_url_key(url))))
+    size_conflicts_seen = 0
     for url in urls[:5]:
+        priority = discovery_priority(context, url, result_metadata.get(candidate_url_key(url)))
+        if command == "search" and stop_broad_size_candidates(size_conflicts_seen, priority):
+            meter.event("candidate_skipped", url=url, reason="repeated_wrong_size_budget", priority=list(priority))
+            continue
+        meter.event("candidate_ranked", url=url, priority=list(priority))
         remaining = deadline - time.monotonic()
         if remaining < 5:
             break
@@ -126,6 +140,8 @@ def main():
                 print(json.dumps({"data": [item], "rejected": rejected, "errors": errors}))
                 return
             rejected.append({"url": url, **identity})
+            if identity.get("base_model_confirmed") and "selected_size_conflict" in identity.get("reason_codes", []):
+                size_conflicts_seen += 1
         except (requests.RequestException, ValueError, TypeError) as exc:
             errors.append(str(exc))
     if errors and not rejected:
@@ -141,3 +157,5 @@ if __name__ == "__main__":
     except Exception as exc:
         print(str(exc), file=sys.stderr)
         sys.exit(1)
+
+

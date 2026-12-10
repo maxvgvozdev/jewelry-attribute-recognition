@@ -243,3 +243,24 @@ searches cannot alone validate a rebranded product; supplier feeds, exact barcod
 cross-references or another authoritative relationship are still needed for those
 cases. If information truly does not exist publicly, use BC/invoice data or supplier
 material rather than invent attributes. BC JSON schemas remain unchanged.
+
+## Targeted follow-up and next cost check
+
+Latest repeats: D1886688ALZ 13 credits / 202.59 seconds, TA7B-10.25 27 credits /
+48.14 seconds (404), LCB080-24 9 credits / 6.14 seconds. Balance 629 to 580 agrees
+with journal totals. Including repeats: 26 attempts / 306 credits since 886.
+These totals span changing implementations and do not measure accepted-result cost.
+
+New ranking checks exact references and model/size hints before broad candidates.
+Search titles/snippets only order discovery; all existing identity checks remain.
+A size-focused fallback stays inside four searches. After two confirmed base-model
+wrong-size pages, remaining broad pages are skipped before scraping, with
+repeated_wrong_size_budget journal events. Specific reference/size leads remain
+eligible. A correct variant without search hints may be missed by this cost guard.
+No live savings claim: 122 offline tests cover ranking, mocked paid-call boundaries,
+locked attributes and explicit cut/finish extraction. One-image default unchanged.
+
+After deployment, repeat only item 13 using --start 12 --limit 1 --credit-stop 30.
+Record the balance first (last reported 580), inspect ZIP, rejected candidates and
+skip events, then reconcile actual debit. The credit-stop option is checked between
+products, not a hard provider spending cap. Do not repeat all 19 yet.
