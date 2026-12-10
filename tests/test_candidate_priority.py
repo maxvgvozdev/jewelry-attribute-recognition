@@ -24,11 +24,11 @@ class CandidatePriorityTests(unittest.TestCase):
     def test_tracking_tokens_do_not_provide_match(self):
         self.assertEqual(discovery_priority(self.context(),'https://shop.test/item?srsltid=AB7B-10.25')[0],3)
 
-    def test_budget_keeps_specific_remaining_leads(self):
+    def test_budget_cannot_be_bypassed_by_search_hints(self):
         self.assertFalse(stop_broad_size_candidates(1,(3,1)))
         self.assertTrue(stop_broad_size_candidates(2,(2,0)))
-        self.assertFalse(stop_broad_size_candidates(2,(0,1)))
-        self.assertFalse(stop_broad_size_candidates(2,(1,1)))
+        self.assertTrue(stop_broad_size_candidates(2,(0,1)))
+        self.assertTrue(stop_broad_size_candidates(2,(1,1)))
 
     def run_proxy(self, results, pages):
         c=self.context();meter=Mock()
@@ -49,7 +49,7 @@ class CandidatePriorityTests(unittest.TestCase):
 
     def test_broad_pages_stop_after_two_proven_size_conflicts(self):
         urls=['https://shop.test/a','https://shop.test/b','https://shop.test/c','https://shop.test/d']
-        results=[{'url':u,'title':'Lashbrook AB7B'} for u in urls]
+        results=[{'url':u,'title':'Lashbrook AB7B sizes 10 10.25 11'} for u in urls]
         calls,events,result=self.run_proxy(results,{u:self.page() for u in urls})
         self.assertEqual(len(calls),2)
         self.assertFalse(result['data'])

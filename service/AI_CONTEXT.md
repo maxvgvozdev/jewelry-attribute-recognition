@@ -178,3 +178,20 @@ Journal candidate_ranked and repeated_wrong_size_budget events explain decisions
 Explicit cut text can fill center shape only with an established named gemstone
 and no other distinct gemstone mention; explicit finishes are also supported.
 Locked BC/invoice values win. 122 offline tests pass; no paid development calls.
+
+
+## Size-budget correction after the 551-credit checkpoint
+
+The TA7B-10.25 retest consumed 29 credits (4 search, 25 scrape), returned 404
+in 49.56 seconds, and moved the account from 580 to 551. All five candidates
+received tier-1 hints, so the previous budget exception bypassed the stop. Three
+confirmed base-model pages selected size 10, not 10.25; two other pages did not
+confirm the model. Search hints are not reliable selected-size evidence.
+
+Superseding the earlier exception: after two confirmed base-model selected-size
+conflicts, skip ALL remaining discovery candidates regardless of hint priority.
+The five-page ceiling remains, so this is not a universal two-scrape or credit cap.
+A later correct candidate may be missed. Direct source-URL validation is unchanged.
+Offline replay of this journal implies 14 credits instead of 29 with the same 404;
+this is a counterfactual, not measured live savings. No paid retest is required
+for this control-flow regression. BC JSON and prefill priority stay unchanged.
