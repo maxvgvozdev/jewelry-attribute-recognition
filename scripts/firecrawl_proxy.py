@@ -24,10 +24,10 @@ def scrape(url, headers, timeout=60, meter=None):
     payload = {
         "url": url,
         "formats": ["markdown", {"type": "json",
-            "prompt": "Extract ONLY the current product's title, brand, manufacturer reference/MPN, SKU, UPC/GTIN, description, materials and gemstones. Exclude navigation, recommendations and brand-wide ethical sourcing claims. Copy identifiers exactly; use null when absent.",
+            "prompt": "Extract ONLY the current product's title, brand, manufacturer reference/MPN, SKU, UPC/GTIN, description, materials, gemstones and selected variant size (size field; null when ambiguous). Exclude navigation, recommendations and brand-wide ethical sourcing claims. Copy identifiers exactly; use null when absent.",
             "schema": {"type": "object", "properties": {
                 k: {"type": ["string", "null"]} for k in
-                ("product_title", "brand", "mpn", "sku", "upc", "description", "materials_text")
+                ("product_title", "brand", "mpn", "sku", "upc", "description", "materials_text", "size")
             }}}, {"type": "product"}],
         "parsers": [], "onlyMainContent": True, "waitFor": 3000, "blockAds": True,
         "location": {"country": "US", "languages": ["en-US"]}
@@ -59,7 +59,7 @@ def scrape(url, headers, timeout=60, meter=None):
         if product_image_url(og):
             images.append(og)
     return {"url": url, "description": description, "product_title": extracted.get("product_title") or "",
-            "verification_text": raw, "identifiers": {k: extracted.get(k) for k in ("mpn", "sku", "upc")}, "images": images, "image_evidence": image_evidence}
+            "verification_text": raw, "product_size": extracted.get("size"), "identifiers": {k: extracted.get(k) for k in ("mpn", "sku", "upc")}, "images": images, "image_evidence": image_evidence}
 
 def main():
     if len(sys.argv) < 3:

@@ -81,3 +81,12 @@ def image_reference_matches(url, context):
         return False
     suffix = compact[len(reference):]
     return bool(re.fullmatch(r'(?:|(?:alt|detail|front|back|side|macro|clasp|overhead)\d*)', suffix))
+
+
+def product_image_limit():
+    """Use one proven product photo by default; opt in to up to three views."""
+    import os
+    try:
+        return max(1, min(3, int(os.getenv('VISION_PRODUCT_IMAGE_LIMIT', '1'))))
+    except ValueError:
+        return 1

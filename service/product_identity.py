@@ -1,5 +1,6 @@
 """Conservative product identity checks; no network or model calls."""
 import re
+from service.reference_search import model_and_size, size_confirmed, size_conflicts, fallback_queries
 
 
 def make_context(brand="", vendor_item_number="", manufacturer_item_number="",
@@ -21,10 +22,13 @@ def _tokens(value):
 
 def has_identifier(identifier, text):
     # Allow separators in printed references, never match a numeric substring.
+    literal = str(identifier or '').strip()
+    if literal and re.search(r"(?<![a-z0-9])" + re.escape(literal) + r"(?![a-z0-9])", text, re.I):
+        return True
     parts = _tokens(identifier)
     if not parts:
         return False
-    pattern = r"(?<![a-z0-9])" + r"[\s-]*".join(map(re.escape, parts)) + r"(?![a-z0-9])"
+    pattern = r"(?<![a-z0-9])" + r"[\s:/_-]*".join(map(re.escape, parts)) + r"(?![a-z0-9])"
     return bool(re.search(pattern, text.lower()))
 
 def check_candidate(context, candidate):
@@ -42,12 +46,22 @@ def check_candidate(context, candidate):
     matches = [key for key, value in identifiers.items()
                if value and has_identifier(value, text) and
                any(canonical(value) == canonical(page_id) for page_id in page_ids.values() if page_id)]
+    model, requested_size = model_and_size(context)
+    model_confirmed = bool(model and has_identifier(model, text) and
+        any(canonical(model) == canonical(page_id) for page_id in page_ids.values() if page_id))
+    variant_confirmed = bool(model_confirmed and size_confirmed(text, candidate.get("product_size"), requested_size))
+    if variant_confirmed:
+        key = "manufacturer_item_number" if identifiers["manufacturer_item_number"] else "vendor_item_number"
+        if key not in matches:
+            matches.append(key)
     attrs = context.get("attributes") or {}
     expected = " ".join([context.get("description") or ""] +
         [str(attrs.get(k) or "") for k in QUERY_FIELDS] +
         [METALS.get(str(attrs.get("metal_type") or ""), "")]).lower()
     actual = (candidate.get("description") or "").lower()
     conflicts = []
+    if size_conflicts(candidate.get("product_size"), requested_size):
+        conflicts.append("Selected size contradicts the supplied full reference.")
     # Positive incompatibilities only; absent details are not contradictions.
     product_types = ("bracelet", "necklace", "earring", "ring", "watch")
     def types(value):
@@ -74,9 +88,11 @@ def check_candidate(context, candidate):
     reason_codes = []
     if not brand_ok:
         reason_codes.append("brand_not_in_page")
-    if not raw_matches:
+    if model_confirmed and not variant_confirmed and not matches:
+        reason_codes.append("base_model_found_but_size_unconfirmed")
+    if not raw_matches and not variant_confirmed:
         reason_codes.append("identifier_not_in_raw_page")
-    if not extracted_matches:
+    if not extracted_matches and not variant_confirmed:
         reason_codes.append("identifier_not_in_product_data")
     if not matches and raw_matches and extracted_matches:
         reason_codes.append("raw_and_product_identifiers_do_not_agree")
@@ -89,6 +105,8 @@ def check_candidate(context, candidate):
             "brand_confirmed": brand_ok, "conflicts": conflicts,
             "reason_codes": reason_codes, "raw_identifier_matches": raw_matches,
             "product_identifier_matches": extracted_matches,
+            "verification_method": "base_model_and_explicit_size" if variant_confirmed else "exact_identifier",
+            "warnings": ["Base model and requested size confirmed separately in product data and page text."] if variant_confirmed else [],
             "reason": "Brand and identifier found in page content." if verified else
                       "Identity not confirmed or supplied description conflicts with page."}
 
@@ -115,4 +133,8 @@ def build_queries(context):
     description = " ".join((context.get("description", "") + " " + " ".join(qualifiers)).split())[:180]
     if queries and description:
         queries.insert(0, queries[0] + " " + description)
+    fallbacks = fallback_queries(context)
+    # Reserve room inside the proxy's existing four-query budget for a broader
+    # discovery route. Full identifier queries still run first.
+    queries = queries[:2] + fallbacks + queries[2:]
     return list(dict.fromkeys(queries))

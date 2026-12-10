@@ -148,3 +148,18 @@ non-null prefill. Unassigned gemstone mentions go into confidence.notes without
 inventing roles. No BC JSON schema changes. 99 offline tests and archived-text replay
 pass; no paid development calls. Test only items 6–7 after deployment before resuming
 untested samples; see FIRECRAWL_BENCHMARK.md.
+
+## Bounded discovery recovery and explicit text details
+
+Full sample checkpoint: 19 distinct attempts, 208 credits, 11 HTTP 200 (mostly partial),
+8 HTTP 404. Including prior repetitions: 257 credits, account checkpoint 629. Coverage
+is confounded with identifier formats and UPC availability; do not equate 404 to no
+public information. Add Lashbrook/LAGOS base-model discovery but accept split model/
+size only with raw + product ID agreement and explicit selected size evidence in
+both layers. Exact colon/decimal references supported; wrong size still rejects.
+Supplier-free exact queries for Quality Gold/Stuller are discovery only, not brand
+proof. Four-search/five-page bounds retained. Text fills explicit clasp/chain/shape,
+with prefill priority and standalone exclusions intact. One verified Vision image
+by default; VISION_PRODUCT_IMAGE_LIMIT=3 opts back into up to three. 113 offline tests
+pass; actual yield, cost, speed and detail tradeoff need targeted server retests.
+No BC JSON models change. See FIRECRAWL_BENCHMARK.md.
