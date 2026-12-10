@@ -264,3 +264,20 @@ After deployment, repeat only item 13 using --start 12 --limit 1 --credit-stop 3
 Record the balance first (last reported 580), inspect ZIP, rejected candidates and
 skip events, then reconcile actual debit. The credit-stop option is checked between
 products, not a hard provider spending cap. Do not repeat all 19 yet.
+
+
+## Size-budget correction after the 551-credit checkpoint
+
+The TA7B-10.25 retest consumed 29 credits (4 search, 25 scrape), returned 404
+in 49.56 seconds, and moved the account from 580 to 551. All five candidates
+received tier-1 hints, so the previous budget exception bypassed the stop. Three
+confirmed base-model pages selected size 10, not 10.25; two other pages did not
+confirm the model. Search hints are not reliable selected-size evidence.
+
+Superseding the earlier exception: after two confirmed base-model selected-size
+conflicts, skip ALL remaining discovery candidates regardless of hint priority.
+The five-page ceiling remains, so this is not a universal two-scrape or credit cap.
+A later correct candidate may be missed. Direct source-URL validation is unchanged.
+Offline replay of this journal implies 14 credits instead of 29 with the same 404;
+this is a counterfactual, not measured live savings. No paid retest is required
+for this control-flow regression. BC JSON and prefill priority stay unchanged.

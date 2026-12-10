@@ -252,3 +252,8 @@ Explicit text rules fill supported clasp, chain construction and jewelry shape v
 ## Candidate ranking and bounded size exploration
 
 Search URL/title/snippet hints rank full-reference and requested-size leads first; they never prove product identity. A size-focused fallback remains inside the four-search budget. After two confirmed base-model pages contradict the requested size, remaining broad leads are skipped before scraping; specific reference/size leads remain eligible. This cost guard may miss variants absent from search hints. Existing five-page maximum and brand/identifier/context validation remain intact. Explicit cut and finish text can enrich attributes conservatively; non-null BC/invoice values remain authoritative. Public JSON structures and BC behavior do not change. See service/FIRECRAWL_BENCHMARK.md for targeted cost validation.
+
+
+### Size-budget correction
+
+The earlier specific-hint exception is superseded: after two confirmed base-model selected-size conflicts, all remaining search candidates are skipped regardless of URL/title/snippet priority. Search hints may list unselected sizes. The existing five-page limit remains; this is not a universal two-page or credit limit. Later valid candidates may be missed. Direct source-URL validation, BC contracts and locked values remain unchanged.

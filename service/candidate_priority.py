@@ -24,6 +24,6 @@ def discovery_priority(context, url, metadata=None):
 
 
 def stop_broad_size_candidates(size_conflicts_seen, priority):
-    # Two independently scraped wrong-size pages are enough to stop broad
-    # exploration. Still permit a remaining exact-reference/target-size lead.
-    return size_conflicts_seen >= 2 and priority[0] > 1
+    # Search hints can repeat unselected dropdown sizes across every result.
+    # They must never bypass this request-level cost guard.
+    return size_conflicts_seen >= 2
