@@ -38,7 +38,8 @@ def size_confirmed(raw_text, extracted, expected):
 def fallback_queries(context):
     brand = str(context.get('brand') or '').strip()
     model, size = model_and_size(context)
-    queries = [brand + ' "' + model + '"'] if model else []
+    queries = [brand + ' "' + model + '" "' + size + '"',
+               brand + ' "' + model + '"'] if model else []
     reference = str(context.get('vendor_item_number') or '').strip().replace('"', '')
     if brand.lower() == 'stuller' and ':' in reference:
         queries.append(brand + ' "' + reference.split(':')[0] + '" earrings')

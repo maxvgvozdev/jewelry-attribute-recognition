@@ -163,3 +163,18 @@ with prefill priority and standalone exclusions intact. One verified Vision imag
 by default; VISION_PRODUCT_IMAGE_LIMIT=3 opts back into up to three. 113 offline tests
 pass; actual yield, cost, speed and detail tradeoff need targeted server retests.
 No BC JSON models change. See FIRECRAWL_BENCHMARK.md.
+
+## Ranked candidates and wrong-size budget
+
+Account checkpoint: 580 credits. Three targeted follow-ups consumed 49 credits
+(amulet 13, Lashbrook 27, Quality Gold chain 9); these are repeats, not new samples.
+Rank discovery by full reference, model plus requested size, then base model using
+URL/title/snippet hints. Hints never establish identity. Add a size-focused fallback
+inside the four-query budget. After two scraped, confirmed base-model size conflicts,
+skip remaining broad leads; exact-reference/target-size leads remain eligible.
+This trades recall for bounded cost when the correct size lacks search hints.
+Existing five-page cap, identity gates and BC JSON contracts remain unchanged.
+Journal candidate_ranked and repeated_wrong_size_budget events explain decisions.
+Explicit cut text can fill center shape only with an established named gemstone
+and no other distinct gemstone mention; explicit finishes are also supported.
+Locked BC/invoice values win. 122 offline tests pass; no paid development calls.

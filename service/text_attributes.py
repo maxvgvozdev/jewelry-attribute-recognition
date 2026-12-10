@@ -2,7 +2,7 @@
 import re
 
 
-def fill_explicit_jewelry_details(attributes, text, prefill=None):
+def fill_explicit_jewelry_details(attributes, text, prefill=None, stone_options=()):
     prefill = prefill or {}
     text = str(text or '')
 
@@ -34,4 +34,27 @@ def fill_explicit_jewelry_details(attributes, text, prefill=None):
     choose('jewelry_shape', [(value, r'\b' + value +
            r'(?:[- ]shaped)?\s+(?:slide\s+)?(?:pendant|charm|earrings?|necklace)\b')
            for value in ('Heart', 'Cross', 'Star', 'Circle', 'Butterfly', 'Flower')])
+
+    # A product's cushion outline is not proof of a cushion-cut gemstone.
+    # Require an established named gemstone in the text and no other distinct
+    # gemstone mention before assigning an unqualified cut to the center field.
+    primary = str(attributes.get('center_stone_type') or '').lower()
+    distinct = []
+    for stone in stone_options:
+        name = stone.lower()
+        if name in ('other gemstones', 'no stone', 'enamel', 'glass', 'resin (plastic)',
+                    'forged carbon', 'carbon fiber', 'tantalum', 'titanium', 'zirconium'):
+            continue
+        if re.search(r'(?<![a-z0-9])' + re.escape(name) + r's?(?![a-z0-9])', text.lower()):
+            if primary and name not in primary and primary not in name:
+                distinct.append(name)
+    if primary and primary in text.lower() and not distinct:
+        choose('center_stone_shape', [(value, r'\b' + phrase + r'[- ]+cut\b') for value, phrase in (
+            ('Cushion', 'cushion'), ('Round', 'round'), ('Oval', 'oval'),
+            ('Emerald', 'emerald'), ('Princess', 'princess'), ('Pear shape', 'pear'),
+            ('Heart shape', 'heart'), ('Marquise', 'marquise'), ('Asscher', 'asscher'),
+            ('Radiant', 'radiant'), ('Baguette', 'baguette'))])
+    choose('finishing_type', [('High Polish', r'\b(?:high[- ]polish|polished\s+finish)\b'),
+                             ('Satin', r'\bsatin\s+finish\b'),
+                             ('Brushed', r'\bbrushed\s+finish\b')])
     return attributes

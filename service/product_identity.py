@@ -98,11 +98,15 @@ def check_candidate(context, candidate):
         reason_codes.append("raw_and_product_identifiers_do_not_agree")
     if required and not identifier_ok:
         reason_codes.append("required_manufacturer_identifier_not_confirmed")
+    if size_conflicts(candidate.get("product_size"), requested_size):
+        reason_codes.append("selected_size_conflict")
     if conflicts:
         reason_codes.append("context_conflict")
     verified = brand_ok and identifier_ok and not conflicts
     return {"verified": verified, "matched_identifiers": matches,
             "brand_confirmed": brand_ok, "conflicts": conflicts,
+            "base_model_confirmed": model_confirmed, "requested_size": requested_size,
+            "observed_size": candidate.get("product_size"),
             "reason_codes": reason_codes, "raw_identifier_matches": raw_matches,
             "product_identifier_matches": extracted_matches,
             "verification_method": "base_model_and_explicit_size" if variant_confirmed else "exact_identifier",
@@ -138,3 +142,5 @@ def build_queries(context):
     # discovery route. Full identifier queries still run first.
     queries = queries[:2] + fallbacks + queries[2:]
     return list(dict.fromkeys(queries))
+
+
