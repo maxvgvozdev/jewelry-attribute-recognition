@@ -195,3 +195,23 @@ A later correct candidate may be missed. Direct source-URL validation is unchang
 Offline replay of this journal implies 14 credits instead of 29 with the same 404;
 this is a counterfactual, not measured live savings. No paid retest is required
 for this control-flow regression. BC JSON and prefill priority stay unchanged.
+
+
+## Offline archived-text replay (10 December)
+
+Replayed the latest 11 HTTP-200 evidence texts without discovery, image download
+or Vision; this is not a new end-to-end recognition benchmark. Ten are text-only
+saved results; the amulet replay deliberately omits its earlier image analysis.
+The replay preserves every non-null supplied BC/invoice value. Current rules add
+Push clasp (item 2), Blue (3), Cushion (6), mixed STSILVER/14K and Curb chain (8),
+and Heart shape (16). They remove inapplicable wedding-band settings (2/4/5) and
+unsubstantiated side Diamond assignments (4/5).
+
+The replay exposed a chain-rule ambiguity: 'Cable-like S-curves' was treated as
+a Cable chain alongside the explicit Curb Chain label. Require a direct chain/link
+construction label or the common 'Cuban with Lobster Clasp Chain' title form.
+Conflicting explicit labels remain unresolved, locked values win. 124 offline
+tests pass; no provider/model calls. Private requests/results are not committed.
+Remaining watch evidence ('Carbon & Titanium, Nylon') lacks explicit component
+labels; no new component assignments are guessed. No BC schema or enum changes.
+Balance stays at the last reported 551; live behavior for this patch is unmeasured.

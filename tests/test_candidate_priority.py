@@ -69,6 +69,18 @@ class TextShapeTests(unittest.TestCase):
     def attrs(self):
         return dict(center_stone_type='Blue Topaz',center_stone_shape=None,finishing_type=None)
 
+    def test_curb_chain_is_not_ambiguous_due_to_cable_metaphor(self):
+        attrs=dict(product_type='Necklaces',chain_type=None)
+        text='Buckle Curb Chain Necklace. Forged metal is carved into Cable-like S-curves, each link assembled into a chain.'
+        self.assertEqual(fill_explicit_jewelry_details(attrs,text)['chain_type'],'Curb')
+
+    def test_chain_constructions_and_locked_value(self):
+        for text in ('Cable-like curves create a chain', 'Curb chain or Cable chain'):
+            attrs=dict(product_type='Necklaces',chain_type=None)
+            self.assertIsNone(fill_explicit_jewelry_details(attrs,text)['chain_type'])
+        attrs=dict(product_type='Necklaces',chain_type='Rope')
+        self.assertEqual(fill_explicit_jewelry_details(attrs,'Curb chain',{'chain_type':'Rope'})['chain_type'],'Rope')
+
     def test_cushion_cut_with_one_known_gemstone(self):
         result=fill_explicit_jewelry_details(self.attrs(),
             'Mini Cushion Cut Amulet in yellow gold. Sky blue topaz.',stone_options=['Blue Topaz','Diamond'])
