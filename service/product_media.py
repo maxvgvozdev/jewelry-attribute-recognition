@@ -28,7 +28,8 @@ def select_product_images(candidate, upc_candidate=None, context=None):
     """Only use a gallery explicitly attached to the verified product page.
 
     UPC image arrays and Open Graph pictures are discovery hints, not identity
-    evidence. An opaque image URL cannot be validated by the Vision model.
+    evidence. Opaque filenames require a unique exact structured-variant binding
+    corroborated by the full reference in raw page text, never a Vision guess.
     """
     selected = []
     context = context or {}
@@ -36,11 +37,16 @@ def select_product_images(candidate, upc_candidate=None, context=None):
     if candidate.get('source') != 'UPCitemdb' and candidate.get('identity', {}).get('verified'):
         for image in candidate.get('image_evidence') or []:
             url = image.get('url')
-            if (image.get('source') == 'product_variant'
+            reference_key = 'manufacturer_item_number' if context.get('manufacturer_item_number') else 'vendor_item_number'
+            exact_variant = (image.get('source') == 'product_variant_identifier'
+                and reference_key in candidate.get('identity', {}).get('raw_identifier_matches', [])
+                and variant_reference_matches(image.get('variant_identifiers'), context))
+            filename_bound = image.get('source') == 'product_variant' and image_reference_matches(url, context)
+            if ((exact_variant or filename_bound)
                     and image.get('source_page') == page
                     and url in (candidate.get('images') or [])
                     and product_image_url(url) and url not in selected
-                    and image_reference_matches(url, context)):
+                    and not re.search(r'(?:^|[/_.-])on[-_]?model', unquote(urlsplit(url).path), re.I)):
                 selected.append(url)
     offered = set(url for item in (candidate, upc_candidate or {})
                   for url in item.get('images') or [] if isinstance(url, str))
@@ -90,3 +96,47 @@ def product_image_limit():
         return max(1, min(3, int(os.getenv('VISION_PRODUCT_IMAGE_LIMIT', '1'))))
     except ValueError:
         return 1
+
+
+def variant_reference_matches(identifiers, context):
+    """Exact complete reference only; a family model or GTIN alone is insufficient."""
+    identifiers = identifiers if isinstance(identifiers, dict) else {}
+    def compact(value):
+        return re.sub(r'[^a-z0-9.:]', '', value.lower()) if isinstance(value, str) else ''
+    wanted = compact(context.get('manufacturer_item_number') or context.get('vendor_item_number'))
+    if not wanted or wanted not in [compact(identifiers.get(k)) for k in ('mpn', 'sku')]:
+        return False
+    expected_gtin, observed_gtin = compact(context.get('upc_code')), compact(identifiers.get('gtin'))
+    return not (expected_gtin and observed_gtin and expected_gtin != observed_gtin)
+
+
+def bind_product_gallery(product, page, context, raw_text):
+    """Bind images to one exact structured variant, or the existing single gallery."""
+    from service.product_identity import has_identifier
+    product = product if isinstance(product, dict) else {}
+    variants = product.get('variants') or []
+    variants = variants if isinstance(variants, list) else []
+    reference = context.get('manufacturer_item_number') or context.get('vendor_item_number')
+    matches = [v for v in variants if isinstance(v, dict) and
+               variant_reference_matches(v, context) and has_identifier(reference, raw_text)]
+    source, selected = None, None
+    if len(matches) == 1:
+        source, selected = 'product_variant_identifier', matches[0]
+    elif len(variants) == 1 and isinstance(variants[0], dict):
+        # Retain the old filename-based route only without contradictory IDs.
+        v = variants[0]
+        stated = any(v.get(k) for k in ('sku', 'mpn'))
+        if not stated or variant_reference_matches(v, context):
+            source, selected = 'product_variant', v
+    images, evidence = [], []
+    if selected:
+        values = selected.get('images') or []
+        for image in values if isinstance(values, list) else []:
+            value = image.get('url') if isinstance(image, dict) else image
+            if product_image_url(value) and value not in images:
+                images.append(value)
+                evidence.append(dict(url=value, source=source, source_page=page,
+                    variant_identifiers={k:selected.get(k) for k in ('sku','mpn','gtin')
+                                         if isinstance(selected.get(k), str)}))
+    return images, evidence, dict(variant_count=len(variants), exact_variant_count=len(matches),
+        bound_image_count=len(images), binding=source or 'none')
