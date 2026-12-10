@@ -257,3 +257,8 @@ Search URL/title/snippet hints rank full-reference and requested-size leads firs
 ### Size-budget correction
 
 The earlier specific-hint exception is superseded: after two confirmed base-model selected-size conflicts, all remaining search candidates are skipped regardless of URL/title/snippet priority. Search hints may list unselected sizes. The existing five-page limit remains; this is not a universal two-page or credit limit. Later valid candidates may be missed. Direct source-URL validation, BC contracts and locked values remain unchanged.
+
+
+### Explicit chain construction
+
+Text enrichment requires a direct construction label (for example Curb Chain) or a clasp-chain title form. Cable-like curves do not imply Cable construction. Conflicting explicit chain labels stay unresolved and non-null prefilled attributes stay authoritative. No BC contract or enum changes.

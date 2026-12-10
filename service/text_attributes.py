@@ -26,10 +26,11 @@ def fill_explicit_jewelry_details(attributes, text, prefill=None, stone_options=
         ('Magnetic', 'magnetic'), ('Box', 'box'), ('Barrel', 'barrel'),
         ('Springring', 'spring[- ]ring'), ('Foldover', 'fold[- ]over'))])
     if attributes.get('product_type') in ('Chain', 'Necklaces', 'Bracelets'):
-        # These names explicitly identify chain/link construction in the same
-        # short clause. More than one type remains unresolved.
+        # Require a construction label or the common 'Cuban with Lobster
+        # Clasp Chain' title form. Metaphors such as Cable-like S-curves
+        # do not identify another chain construction.
         choose('chain_type', [(value, r'\b' + re.escape(value) +
-               r'\b(?:(?![.!?]).){0,65}\b(?:chain|links?)\b') for value in
+               r'\s+(?:(?:chain|links?)\b|with\s+(?:[a-z-]+\s+){0,3}clasp\s+chain\b)') for value in
                ('Cuban', 'Curb', 'Box', 'Cable', 'Rope', 'Figaro', 'Wheat', 'Rolo', 'Paper Clip')])
     choose('jewelry_shape', [(value, r'\b' + value +
            r'(?:[- ]shaped)?\s+(?:slide\s+)?(?:pendant|charm|earrings?|necklace)\b')
