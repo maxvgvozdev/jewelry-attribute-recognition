@@ -964,6 +964,12 @@ def _build_attributes_from_text_and_vision(
                 break
 
     # 5. COLOR & SHAPE EXTRACTION
+    primary_stone = str(attrs.get("center_stone_type") or "").lower()
+    if not (pre_filled_attrs or {}).get("stone_primary_color") and primary_stone in text_lower:
+        explicit_colors = [color for color in ("Blue", "Green", "Red", "Pink", "Purple", "Yellow", "Black", "White")
+                           if re.search(r"\b" + color.lower() + r"\b", primary_stone)]
+        if len(explicit_colors) == 1:
+            attrs["stone_primary_color"] = _normalize_to_bc365("stone_primary_color", explicit_colors[0], category)
     if attrs.get("stone_primary_color") is None and "diamond" in text_lower:
         attrs["stone_primary_color"] = _normalize_to_bc365("stone_primary_color", "White", category)
     if attrs.get("center_stone_shape") is None and "round" in text_lower:
@@ -975,6 +981,12 @@ def _build_attributes_from_text_and_vision(
                   if re.search(r"\b" + color.lower() + r"\s+gold\b", text_lower)]
         if len(colors) == 1:
             attrs["metal_color"] = colors[0]
+    # Preserve both explicit material components instead of stopping at silver.
+    gold_fineness = set(re.findall(r"\b(14|18)\s*[- ]?\s*(?:karat|kt|k)(?![a-z])", text_lower))
+    if (not (pre_filled_attrs or {}).get("metal_type")
+            and re.search(r"\b(?:sterling|silver|925)\b", text_lower)
+            and len(gold_fineness) == 1):
+        attrs["metal_type"] = "STSILVER/" + next(iter(gold_fineness)) + "K"
     if attrs.get("metal_type") is None:
         if "platinum" in text_lower or "950" in text_lower:
             attrs["metal_type"] = "950PL"
@@ -1260,9 +1272,9 @@ def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dic
     if upc_candidate and candidate is not upc_candidate:
         page_text = upc_candidate["description"] + "\n" + page_text
     from service.product_media import select_product_images, clear_unsupported_stone_details
-    image_urls, rejected_images = select_product_images(candidate, upc_candidate)
+    image_urls, rejected_images = select_product_images(candidate, upc_candidate, context)
     if rejected_images:
-        confidence_notes.append(f"Excluded {rejected_images} image(s): no verified product-gallery association.")
+        confidence_notes.append(f"Excluded {rejected_images} image(s): no verified full-reference gallery association.")
     if not image_urls:
         confidence_notes.append("No product-associated gallery verified; attributes use text and BC/invoice values only.")
     confidence_notes.append("Source: " + ("UPCitemdb exact barcode record" if candidate is upc_candidate else "verified product page"))
@@ -1318,7 +1330,11 @@ def run_jewelry_workflow(payload: JewelryRequest, pre_filled_attrs: Optional[Dic
     attrs_dict = {key: _normalize_to_bc365(key, str(value), category) if value is not None else None
                   for key, value in attrs_dict.items()}
 
-    from service.attribute_rules import clear_inapplicable_fields
+    from service.attribute_rules import clear_inapplicable_fields, exclude_unbundled_chain, unassigned_stone_notes
+    if category != "watch":
+        attrs_dict = exclude_unbundled_chain(attrs_dict, page_text, pre_filled_attrs)
+        confidence_notes.extend(unassigned_stone_notes(page_text, attrs_dict,
+                                VALID_BC365_OPTIONS.get("center_stone_type", ())))
     attrs_dict = clear_inapplicable_fields(attrs_dict, pre_filled_attrs)
     attrs_dict = clear_unsupported_stone_details(attrs_dict, pre_filled_attrs)
 

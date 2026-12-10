@@ -233,3 +233,10 @@ Vision inputs require internal provenance binding the image to the single-varian
 Discovery deduplicates candidate URLs without known tracking parameters (srsltid, utm_* and click IDs), preserving product/variant/size queries and fragment routes. The original first URL is still fetched. Candidate billing journal events include reason_codes, raw_identifier_matches, product_identifier_matches, brand confirmation and context conflicts; raw page content and credentials are not logged. Acceptance rules are not relaxed.
 
 Inferred wedding-band settings are restricted to Wedding Bands. Other inferred category-specific fields are filtered against product_type at the final workflow boundary, including Vision output; explicit non-null BC/invoice values retain priority. Pavé/halo alone does not establish a second stone. Text-derived side stones require an explicit side/accent role. No BC request/response JSON fields change.
+
+
+## Selected variant and excluded accessories
+
+Product-page gallery association alone is insufficient when a page can serve multiple color/size variants. Eligible images now also require the complete supplied manufacturer reference (preferred) or vendor reference in the image basename. No SKU suffix is dropped or invented; opaque/style-only and on-model filenames are excluded. This conservative corroboration reduces image coverage and does not guarantee visual identity. Existing empty-gallery/low-confidence behavior applies.
+
+Text enrichment preserves both components of explicit sterling silver with 14K/18K gold, using supported mixed-metal codes unless a non-null BC/invoice metal value is already locked. Explicit named-stone colors fill empty values separately from metal color. For pendant/amulet-only products with chain-exclusion wording, inferred chain_type and clasp_type are cleared at the final workflow boundary; non-null prefill stays authoritative. Mentioned but unassigned gemstones are reported via existing confidence.notes rather than guessed into center/side roles. No public fields or BC behavior change.
