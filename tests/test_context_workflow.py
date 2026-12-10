@@ -26,7 +26,7 @@ class WorkflowTests(unittest.TestCase):
         self.env = dict(Optional=__import__("typing").Optional,
             Dict=__import__("typing").Dict, Any=__import__("typing").Any,
             List=__import__("typing").List, JewelryRequest=object, ImageEvidence=object,
-            LookupInfo=Lookup, HTTPException=HTTPException, logger=Mock(),
+            LookupInfo=Lookup, HTTPException=HTTPException, logger=Mock(), VALID_BC365_OPTIONS={},
             _run_firecrawl_search=self.search, _run_firecrawl_scrape=self.search,
             _check_upc=Mock(return_value={"found": True}),
             _build_attributes_from_text_and_vision=Mock(return_value={"product_type": "Bracelets"}),
@@ -123,7 +123,7 @@ class WorkflowTests(unittest.TestCase):
         from datetime import datetime
         from types import SimpleNamespace
         page = self.search.return_value["data"][0]
-        url = "https://cdn.test/gallery.jpg"
+        url = "https://cdn.test/254069.jpg"
         page["images"] = [url]
         page["image_evidence"] = [{"url": url, "source": "product_variant",
                                    "source_page": page["url"]}]
@@ -134,6 +134,32 @@ class WorkflowTests(unittest.TestCase):
         result = self.env["run_jewelry_workflow"](self.payload)
         self.env["_analyze_image"].assert_called_once()
         self.assertEqual(result["evidence"]["images"][0]["view_type"], "additional")
+
+    def test_same_page_wrong_variant_never_reaches_download(self):
+        page = self.search.return_value["data"][0]
+        self.payload.vendor_item_number = "STYLEBLUE"
+        url = "https://cdn.test/STYLERED.jpg"
+        page["images"] = [url]
+        page["image_evidence"] = [{"url": url, "source": "product_variant",
+                                   "source_page": page["url"]}]
+        self.env["_download_image"] = Mock()
+        self.env["_analyze_image"] = Mock()
+        result = self.env["run_jewelry_workflow"](self.payload)
+        self.env["_download_image"].assert_not_called()
+        self.env["_analyze_image"].assert_not_called()
+        self.assertEqual(result["evidence"]["images"], [])
+
+    def test_workflow_clears_excluded_chain_after_inference(self):
+        page = self.search.return_value["data"][0]
+        page["description"] = "Amulet only; chain not included. Green onyx."
+        self.env["_build_attributes_from_text_and_vision"].return_value = {
+            "product_type": "Enhancers", "chain_type": "Box", "clasp_type": "Lobster",
+            "center_stone_type": "Diamond"}
+        self.env["VALID_BC365_OPTIONS"] = {"center_stone_type": ["Diamond", "Green onyx"]}
+        result = self.env["run_jewelry_workflow"](self.payload)
+        self.assertIsNone(result["attributes"]["chain_type"])
+        self.assertIsNone(result["attributes"]["clasp_type"])
+        self.assertTrue(any("green onyx" in note for note in result["confidence"]["notes"]))
 
 if __name__ == "__main__":
     unittest.main()

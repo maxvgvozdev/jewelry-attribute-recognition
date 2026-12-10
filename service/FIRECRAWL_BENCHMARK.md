@@ -178,3 +178,35 @@ After deploying this correction, continue with the next five untested requests
 (`--start 5 --limit 5 --credit-stop 100`) after recording a fresh balance. No need
 to repeat the same first five just to measure these changes. Review the next ZIP
 before continuing. Test development uses offline fixtures and consumes no credits.
+
+## Variant and bundle correction after items 6–10
+
+The next five attempts used 49 credits (13, 11, 11, 14, 0), reconciled from 774 to
+725. The ten distinct sample attempts total 136 credits, or 13.6 per attempt, across
+changing versions. This is not the cost of a correct complete recognition: there
+were text-only results, two HTTP 404s and a contaminated visual result.
+
+The visual result used a sibling color variant from the verified page's gallery.
+Now require BOTH product-gallery provenance and the full supplied manufacturer
+reference (preferred) or vendor reference in the image basename. Do not remove SKU
+suffixes to make a style-only image match. Recognized item-only view suffixes may
+follow the exact reference; on-model, opaque and ambiguous extra-size filenames are
+excluded before download/Vision. No additional provider/model calls are used for
+this filter. Filename corroboration is not a visual identity guarantee, and this
+strict policy may reject genuine photos. Do not claim improved gallery coverage.
+
+For text enrichment, silver with explicit 14K/18K gold keeps both components using
+existing BC codes. Explicit named-stone color (e.g. Blue Topaz) is distinct from gold
+color. A pendant/amulet described as standalone or chain-excluded cannot acquire
+inferred chain/clasp attributes from a display chain; clear these at the final
+workflow boundary. Non-null BC/invoice attributes remain authoritative. Additional
+mentioned gemstones without an established center/side role go into existing
+confidence.notes, not guessed fields. Request/response JSON structures stay unchanged.
+
+Validation: 99 offline tests and Python compilation. Saved text from items 6–8 was
+replayed without new model/provider calls: blue stone color, mixed silver/gold and
+excluded chain fields behave as expected. No private payloads were committed.
+After test deployment, repeat only items 6–7 (`--start 5 --limit 2 --credit-stop 40`)
+from the reviewed file, after checking the fresh balance (last checkpoint 725).
+Inspect the ZIP before continuing remaining untested items 11–19. The two-item run
+is a targeted regression check and must be kept separate from distinct-item averages.

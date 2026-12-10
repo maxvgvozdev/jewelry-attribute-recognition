@@ -134,3 +134,17 @@ relaxation. Clear inferred category-specific fields when product_type is incompa
 but retain explicit non-null BC/invoice values. Pavé/halo alone cannot establish
 side stones. See FIRECRAWL_BENCHMARK.md. Continue next five untested items after test
 deployment and fresh balance capture; no paid requests are made in development.
+
+## Variant, standalone accessory and mixed-metal correction
+
+Items 6–10 consumed 49 credits (725 remaining at checkpoint); one gallery had a
+sibling color variant. Vision eligibility now requires a verified gallery plus the
+full preferred manufacturer/vendor reference in each image basename; style-only,
+opaque and on-model images are excluded. This intentionally reduces coverage and
+is not a visual guarantee. Silver + explicit 14K/18K gold maps to mixed-metal codes;
+qualified stone color is separate from gold color. At the final workflow boundary,
+standalone pendant/amulet chain exclusions clear inferred chain/clasp fields, retaining
+non-null prefill. Unassigned gemstone mentions go into confidence.notes without
+inventing roles. No BC JSON schema changes. 99 offline tests and archived-text replay
+pass; no paid development calls. Test only items 6–7 after deployment before resuming
+untested samples; see FIRECRAWL_BENCHMARK.md.

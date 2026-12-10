@@ -20,26 +20,26 @@ class MediaIdentityTests(unittest.TestCase):
         page = self.page()
         unrelated = 'https://cdn.test/unrelated.jpg'
         page['images'].append(unrelated)
-        self.assertEqual(select_product_images(page), (['https://cdn.test/exact.jpg'], 1))
+        self.assertEqual(select_product_images(page, context={'vendor_item_number': 'exact'}), (['https://cdn.test/exact.jpg'], 1))
 
     def test_upc_only_extras_not_added_to_verified_gallery(self):
-        self.assertEqual(select_product_images(self.page(), {'images': ['https://cdn.test/wrong.jpg']}),
+        self.assertEqual(select_product_images(self.page(), {'images': ['https://cdn.test/wrong.jpg']}, {'vendor_item_number': 'exact'}),
                          (['https://cdn.test/exact.jpg'], 1))
 
     def test_unverified_page_cannot_bind_gallery(self):
         page = self.page()
         page['identity']['verified'] = False
-        self.assertEqual(select_product_images(page), ([], 1))
+        self.assertEqual(select_product_images(page, context={'vendor_item_number': 'exact'}), ([], 1))
 
     def test_wrong_source_page_rejected(self):
         page = self.page()
         page['image_evidence'][0]['source_page'] = 'https://merchant.test/other'
-        self.assertEqual(select_product_images(page), ([], 1))
+        self.assertEqual(select_product_images(page, context={'vendor_item_number': 'exact'}), ([], 1))
 
     def test_og_image_and_identifier_in_filename_are_insufficient(self):
         page = self.page()
         page['image_evidence'][0]['source'] = 'open_graph'
-        self.assertEqual(select_product_images(page), ([], 1))
+        self.assertEqual(select_product_images(page, context={'vendor_item_number': 'exact'}), ([], 1))
 
     def test_structural_black_not_gemstone_color(self):
         result = clear_unsupported_stone_details({'center_stone_type': None,
